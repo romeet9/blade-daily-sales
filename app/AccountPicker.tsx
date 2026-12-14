@@ -28,7 +28,7 @@ const search = (
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"><circle cx="6.2" cy="6.2" r="4" /><path d="M9.2 9.2L12 12" /></svg>
 );
 
-export function AccountPicker({ title, onPick, onClose, className = "" }: { title: string; onPick: (a: Account) => void; onClose: () => void; className?: string }) {
+export function AccountPicker({ title, onPick, onClose, className = "", suggested = SUGGESTED, accounts = ACCOUNTS }: { title: string; onPick: (a: Account) => void; onClose: () => void; className?: string; suggested?: Account[]; accounts?: Account[] }) {
   const [q, setQ] = useState("");
   const [hi, setHi] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -37,8 +37,8 @@ export function AccountPicker({ title, onPick, onClose, className = "" }: { titl
   const match = (a: Account) => `${a.code} ${a.name}`.toLowerCase().includes(q.trim().toLowerCase());
   const groups = useMemo(
     () => [
-      { label: "Suggested", items: SUGGESTED.filter(match), ai: true },
-      { label: "Accounts", items: ACCOUNTS.filter(match), ai: false },
+      { label: "Suggested", items: suggested.filter(match), ai: true },
+      { label: "Accounts", items: accounts.filter(match), ai: false },
     ].filter((g) => g.items.length),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [q],

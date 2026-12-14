@@ -24,6 +24,15 @@ const TIPS: Record<string, { title: string; intro: string; rows: TipRow[] }> = {
       { term: "1 unexplained", text: "A line, usually a fee or adjustment, has no account. Classify it so the payout journal can post." },
     ],
   },
+  bankDiff: {
+    title: "Difference",
+    intro: "The statement balance minus everything already matched in NetSuite. It equals the sum of the open lines.",
+    rows: [
+      { term: "Chase says", text: "The ending balance on the bank statement." },
+      { term: "NetSuite cleared", text: "The opening balance plus every bank line tied to a books entry." },
+      { term: "0.00", text: "Every bank line is matched or closed. The period can be approved." },
+    ],
+  },
   settlesTo: {
     title: "Settles to",
     intro: "The clearing account the day's sales are booked to until the processor pays them out.",

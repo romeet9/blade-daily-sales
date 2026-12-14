@@ -30,16 +30,18 @@ const rep = (key: PageKey, label: string, icon: React.ReactNode, section = "Repo
 const ai = (key: PageKey, label: string, icon: React.ReactNode): PageDef => ({ key, label, icon, area: "ai", section: "AI dashboard" });
 
 /** A route is a page key, or "journal:<dayId>" for one day's sales journal. */
-export type Route = PageKey | `journal:${string}` | `payout:${string}` | `pj:${string}` | `sm:${string}`;
+export type Route = PageKey | `journal:${string}` | `payout:${string}` | `pj:${string}` | `sm:${string}` | `bank:${string}`;
 export const isJournal = (r: Route): r is `journal:${string}` => r.startsWith("journal:");
 export const isPayout = (r: Route): r is `payout:${string}` => r.startsWith("payout:");
 export const isSM = (r: Route): r is `sm:${string}` => r.startsWith("sm:");
+export const isBank = (r: Route): r is `bank:${string}` => r.startsWith("bank:");
 export const isPJ = (r: Route): r is `pj:${string}` => r.startsWith("pj:");
-export const baseOf = (r: Route): PageKey => (isJournal(r) ? "daily-sales" : isPayout(r) ? "payouts" : isPJ(r) ? "posting" : isSM(r) ? "sales-match" : (r as PageKey));
+export const baseOf = (r: Route): PageKey => (isJournal(r) ? "daily-sales" : isPayout(r) ? "payouts" : isPJ(r) ? "posting" : isSM(r) ? "sales-match" : isBank(r) ? "bank-rec" : (r as PageKey));
 export function defOf(r: Route): PageDef {
   if (isPayout(r)) return { key: "payouts", label: r.slice(7), icon: Icon.payouts, area: "o2c", section: "All payouts" };
   if (isSM(r)) return { key: "sales-match", label: `${r.slice(3)} · Reconciliation`, icon: Icon.check, area: "o2c", section: "Reconciliation" };
   if (isPJ(r)) return { key: "posting", label: `BLD-${r.slice(3)}`, icon: Icon.journal, area: "o2c", section: "Journal entries" };
+  if (isBank(r)) return { key: "bank-rec", label: r.slice(5), icon: Icon.bank, area: "o2c", section: "Bank reconciliation" };
   if (!isJournal(r)) return PAGES[r];
   const d = r.slice(8).replace("dec-", "Dec ");
   return { key: "daily-sales", label: `${d} · Sales journal`, icon: Icon.journal, area: "o2c", section: "Daily sales" };
