@@ -157,7 +157,7 @@ export function DailySales({ active, sidebarHidden, toggleSidebar, onOpenJournal
               <kbd>⌘K</kbd>
             </label>
             <button className="btn lg">Run now <span className="meta">· 08:02</span></button>
-            <button className="btn lg primary">{Icon.sparkle}Ask Blade</button>
+            <button className="btn lg primary">{Icon.blade}Ask Ronin</button>
         </Topbar>
 
         <div className="content">

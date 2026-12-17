@@ -4,17 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { PAGES, type PageKey } from "./chrome";
 
-/* Side nav with Razorpay Blade's interaction model and our Linear look.
+/* One side nav, no rail (Dec 15): every item in a single list; a section (Order to cash, Books, Reports, AI)
+   opens in place and shows its pages indented under it. The section holding the current page is open.
+   (Before: Razorpay Blade's model, kept below for reference.)
    - L1: the main list. Items with sub-pages are "L2 triggers" (chevron).
    - Being on a page inside a trigger collapses L1 to a 56px icon rail and shows that trigger's
      pages in an L2 panel beside it (headed by the trigger's title). Route-driven, as in Blade.
    - Hovering the rail expands L1 at once as an overlay above L2; it collapses 150ms after the
      pointer leaves. After a trigger click, hover-expand is held off for 500ms (no flicker).
    - Clicking an L1 leaf (Today, Settings…) closes L2 and brings the full L1 list back.
-   - L3: an accordion inside L2 (Payouts → All payouts / Journal entries / Reconciliation). */
+   - L3: an accordion inside L2 (Payouts → All payouts / Journal entries / Matching). */
 
 // Linear: 48px rail + 244px panel = 292 (measured live in Search, Dec 11).
-const NAV_W_DEFAULT = 292, NAV_W_MIN = 248, NAV_W_MAX = 400, NAV_W_KEY = "blade.navWidth.v3";
+const NAV_W_DEFAULT = 280, NAV_W_MIN = 220, NAV_W_MAX = 420, NAV_W_KEY = "blade.navWidth.v5";
 const L1_EXIT_HOVER_DELAY = 150;
 const HOVER_AGAIN_DELAY = 500;
 
@@ -25,11 +27,9 @@ type L1Item = { key: string; label: string; icon: React.ReactNode; page?: PageKe
 
 const isL3 = (x: Leaf | L3): x is L3 => "children" in x;
 
-const NAV: L1Item[] = [
-  { key: "today", label: "Today", icon: Icon.today, page: "today" },
-  { key: "review", label: "Review", icon: Icon.review, page: "review", count: "7", dot: true },
-  { key: "close", label: "Close", icon: Icon.close, page: "close", count: "Dec · 1/5" },
-  {
+/* Grouped like Linear's sidebar: daily items on top, then titled groups that fold. */
+const ITEM: Record<string, L1Item> = {
+  o2c: {
     key: "o2c", label: "Order to cash", icon: Icon.o2c, home: "daily-sales",
     sections: [{ items: [
       { page: "daily-sales" },
@@ -37,18 +37,27 @@ const NAV: L1Item[] = [
       { page: "clearing" },
     ] }],
   },
-  { key: "books", label: "Books", icon: Icon.bank, home: "bank-rec", sections: [{ items: [{ page: "bank-rec" }, { page: "journals" }] }] },
-  {
+  reports: {
     key: "reports", label: "Reports", icon: Icon.reports, home: "rep-overview",
     sections: [
-      { items: [{ page: "rep-overview" }] },
+      { items: [{ page: "rep-overview" }, { page: "rep-decks" }] },
       { title: "Financial statements", items: [{ page: "pnl" }, { page: "balance-sheet" }, { page: "cash-flow" }] },
       { title: "Sales", items: [{ page: "sales-channel" }, { page: "payout-aging" }, { page: "fees-refunds" }] },
-      { title: "Saved", items: [{ page: "month-pack" }] },
+      { title: "Packs", items: [{ page: "month-pack" }] },
     ],
   },
-  { key: "ai", label: "AI dashboard", icon: Icon.sparkle, home: "ai-ask", sections: [{ items: [{ page: "ai-ask" }, { page: "ai-insights", count: "4" }, { page: "ai-anomalies", count: "3" }, { page: "ai-forecasts" }] }] },
+  today: { key: "today", label: "Today", icon: Icon.today, page: "today" },
+  review: { key: "review", label: "Review", icon: Icon.review, page: "review", count: "7", dot: true },
+  close: { key: "close", label: "Close", icon: Icon.close, page: "close", count: "Dec · 1/5" },
+  books: { key: "books", label: "Books", icon: Icon.bank, home: "bank-rec", sections: [{ items: [{ page: "bank-rec" }, { page: "journals" }] }] },
+  ai: { key: "ai", label: "AI dashboard", icon: Icon.sparkle, home: "ai-ask", sections: [{ items: [{ page: "ai-ask" }, { page: "ai-insights", count: "4" }, { page: "ai-anomalies", count: "3" }, { page: "ai-forecasts" }] }] },
+};
+const GROUPS: { title?: string; items: L1Item[] }[] = [
+  { items: [ITEM.today, ITEM.review] },
+  { title: "Accounting", items: [ITEM.o2c, ITEM.books, ITEM.close] },
+  { title: "Insights", items: [ITEM.reports, ITEM.ai] },
 ];
+const NAV: L1Item[] = GROUPS.flatMap((g) => g.items);
 const FOOTER: L1Item[] = [
   { key: "integrations", label: "Integrations", icon: Icon.plug, page: "integrations" },
   { key: "rules", label: "Rules", icon: Icon.rules, page: "rules" },
@@ -64,12 +73,23 @@ export function SideNav({ hidden, current, onGo, onSearch }: {
   hidden: boolean; current: PageKey; onGo: (p: PageKey, newTab: boolean) => void; onSearch: () => void;
 }) {
   const trigger = NAV.find((t) => t.sections && pagesOf(t).includes(current)) ?? null;
-  const collapsed = !!trigger;
+  const collapsed = false; // single nav: never a rail
+  const [grpShut, setGrpShut] = useState<Record<string, boolean>>({});
+  // Accordion: one section open at a time. It follows the page you're on; opening another closes the rest.
+  const [openKey, setOpenKey] = useState<string | null>(trigger?.key ?? null);
+  useEffect(() => { if (trigger) setOpenKey(trigger.key); }, [trigger?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isOpen = (t: L1Item) => openKey === t.key;
   const [hovered, setHovered] = useState(false);
   const [l3Open, setL3Open] = useState<Record<string, boolean>>({});
   const [secShut, setSecShut] = useState<Record<string, boolean>>({});
   const [width, setWidth] = useState(NAV_W_DEFAULT);
   const [dragging, setDragging] = useState(false);
+  // Hidden sidebar peeks out, Linear-style, while the pointer is at the window's left edge or over the sidebar.
+  const [peek, setPeek] = useState(false);
+  const peekTimer = useRef<number | null>(null);
+  useEffect(() => { if (!hidden) setPeek(false); }, [hidden]);
+  const peekOn = () => { if (peekTimer.current) clearTimeout(peekTimer.current); setPeek(true); };
+  const peekOff = () => { if (peekTimer.current) clearTimeout(peekTimer.current); peekTimer.current = window.setTimeout(() => setPeek(false), 220); };
   useEffect(() => {
     const v = Number(localStorage.getItem(NAV_W_KEY));
     if (v >= NAV_W_MIN && v <= NAV_W_MAX) setWidth(v);
@@ -117,66 +137,15 @@ export function SideNav({ hidden, current, onGo, onSearch }: {
     clearLeave();
     setHovered(false);
     if (t.sections) {
-      blockUntil.current = Date.now() + HOVER_AGAIN_DELAY;
-      if (trigger?.key !== t.key) onGo(t.home!, e.metaKey || e.ctrlKey);
+      const open = !isOpen(t);
+      setOpenKey(open ? t.key : null);
+      if (open && trigger?.key !== t.key) onGo(t.home!, e.metaKey || e.ctrlKey);
     } else onGo(t.page!, e.metaKey || e.ctrlKey);
   };
 
-  const l1Row = (t: L1Item) => {
-    const active = t.sections ? trigger?.key === t.key : current === t.page;
-    return (
-      <a
-        key={t.key}
-        href="#"
-        className={`sn-item${active ? " active" : ""}${t.sections ? " trigger" : ""}`}
-        onClick={(e) => clickL1(t, e)}
-        onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onGo(t.page ?? t.home!, true); } }}
-        aria-current={active ? "page" : undefined}
-        title={collapsed && !hovered ? t.label : undefined}
-        onFocus={(e) => { if (collapsed && e.currentTarget.matches(":focus-visible")) setHovered(true); }}
-      >
-        <span className="sn-ico">{t.icon}{t.dot && <span className="sn-dot" aria-hidden />}</span>
-        <span className="sn-label">{t.label}</span>
-        {t.count && <span className="sn-count">{t.count}</span>}
-        {t.sections && chevRight}
-      </a>
-    );
-  };
-
-  const leaf = (l: Leaf, sub = false) => {
-    const def = PAGES[l.page];
-    return (
-      <a
-        key={l.page}
-        href="#"
-        className={`nav-item${current === l.page ? " active" : ""}${sub ? " sub sn-tree" : ""}`}
-        onClick={(e) => go(l.page, e)}
-        onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onGo(l.page, true); } }}
-        aria-current={current === l.page ? "page" : undefined}
-      >
-        {!sub && def.icon}
-        <span>{def.label}</span>
-        {l.count && <span className="nav-count">{l.count}</span>}
-      </a>
-    );
-  };
-
-  return (
-    <aside
-      className={`sidebar sn${hidden ? " hidden" : ""}${collapsed ? " collapsed" : ""}${hovered ? " hover" : ""}${dragging ? " dragging" : ""}`}
-      style={{ ["--sn-w" as string]: `${width}px` }}
-      aria-hidden={hidden}
-    >
-      {/* L2: the active trigger's pages */}
-      {trigger && (
-        <div className="sn-l2" onMouseOver={(e) => e.stopPropagation()} aria-label={trigger.label}>
-          <div className="sn-l2-head">
-            <span className="sn-l2-title">{trigger.label}</span>
-            <button className="sn-l2-btn" aria-label={`${trigger.label} options`} data-tip="Options">{Icon.more}</button>
-            <button className="sn-l2-btn" aria-label="Search" data-tip="Search" data-kbd="/" onClick={onSearch}>{Icon.search}</button>
-          </div>
-          <div className="sn-l2-body">
-            {trigger.sections!.map((s, si) => (
+  const sectionsOf = (t: L1Item) => (
+    <>
+            {t.sections!.map((s, si) => (
               <div className="sn-sec" key={si}>
                 {s.title && (
                   <button className="sn-sec-title" aria-expanded={!secShut[s.title]} onClick={() => setSecShut((o) => ({ ...o, [s.title!]: !o[s.title!] }))}>
@@ -198,11 +167,64 @@ export function SideNav({ hidden, current, onGo, onSearch }: {
                 })}
               </div>
             ))}
-          </div>
-        </div>
-      )}
+    </>
+  );
 
-      {/* L1: full list, or a 56px rail while an L2 is open */}
+  const l1Row = (t: L1Item) => {
+    const open = !!t.sections && isOpen(t);
+    const active = t.sections ? trigger?.key === t.key && !open : current === t.page;
+    return (
+      <div key={t.key} className={`sn-group${open ? " open" : ""}`}>
+      <a
+        key={t.key}
+        href="#"
+        className={`sn-item${active ? " active" : ""}${t.sections ? " trigger" : ""}`}
+        onClick={(e) => clickL1(t, e)}
+        onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onGo(t.page ?? t.home!, true); } }}
+        aria-current={active ? "page" : undefined}
+        aria-expanded={t.sections ? open : undefined}
+        onFocus={(e) => { if (collapsed && e.currentTarget.matches(":focus-visible")) setHovered(true); }}
+      >
+        <span className="sn-ico">{t.icon}{t.dot && <span className="sn-dot" aria-hidden />}</span>
+        <span className="sn-label">{t.label}</span>
+        {t.count && <span className="sn-count">{t.count}</span>}
+        {t.sections && chevRight}
+      </a>
+      {open && <div className="sn-nest">{sectionsOf(t)}</div>}
+      </div>
+    );
+  };
+
+  const leaf = (l: Leaf, sub = false) => {
+    const def = PAGES[l.page];
+    return (
+      <a
+        key={l.page}
+        href="#"
+        className={`nav-item${current === l.page ? " active" : ""}${sub ? " sub sn-tree" : ""}`}
+        onClick={(e) => go(l.page, e)}
+        onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onGo(l.page, true); } }}
+        aria-current={current === l.page ? "page" : undefined}
+      >
+        {!sub && def.icon}
+        <span>{def.label}</span>
+        {l.count && <span className="nav-count">{l.count}</span>}
+      </a>
+    );
+  };
+
+  const peeking = hidden && peek;
+  return (
+    <>
+    {hidden && <div className="sn-edge" aria-hidden onMouseEnter={peekOn} onMouseLeave={peekOff} />}
+    <aside
+      className={`sidebar sn${hidden ? " hidden" : ""}${peeking ? " peek" : ""}${collapsed ? " collapsed" : ""}${hovered ? " hover" : ""}${dragging ? " dragging" : ""}`}
+      style={{ ["--sn-w" as string]: `${width}px` }}
+      aria-hidden={hidden && !peeking}
+      onMouseEnter={hidden ? peekOn : undefined}
+      onMouseLeave={hidden ? peekOff : undefined}
+    >
+      {/* The one nav list */}
       <nav className="sn-l1" aria-label="Main" onMouseOver={onOver} onMouseLeave={onLeave}
         onBlur={(e) => { if (collapsed && !e.currentTarget.contains(e.relatedTarget as Node)) setHovered(false); }}>
         <div className="sb-head">
@@ -216,7 +238,18 @@ export function SideNav({ hidden, current, onGo, onSearch }: {
           </button>
           <button className="sb-icon" onClick={onSearch} aria-label="Search" data-tip="Search" data-kbd="/">{Icon.search}</button>
         </div>
-        <div className="sn-l1-body">{NAV.map(l1Row)}</div>
+        <div className="sn-l1-body">
+          {GROUPS.map((g, gi) => (
+            <div key={gi} className="sn-grp">
+              {g.title && (
+                <button type="button" className="sn-grp-title" aria-expanded={!grpShut[g.title]} onClick={() => setGrpShut((o) => ({ ...o, [g.title!]: !o[g.title!] }))}>
+                  {g.title}<svg className={`sn-sec-caret${grpShut[g.title] ? " closed" : ""}`} width="8" height="8" viewBox="0 0 8 8" aria-hidden><path d="M1.5 2.5h5L4 5.8z" fill="currentColor" /></svg>
+                </button>
+              )}
+              {!(g.title && grpShut[g.title]) && g.items.map(l1Row)}
+            </div>
+          ))}
+        </div>
         <div className="sn-l1-foot">
           {FOOTER.map(l1Row)}
           <div className="sb-me"><span className="sb-avatar">RC</span><span className="sb-me-name">Romeet Chatterjee</span><span className="sb-me-role">Controller</span></div>
@@ -242,5 +275,6 @@ export function SideNav({ hidden, current, onGo, onSearch }: {
         }}
       />
     </aside>
+    </>
   );
 }

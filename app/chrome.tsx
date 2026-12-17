@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "./icons";
+import { getDeck, getReport, titleOf } from "./reportsData";
 
 /* ---------- page registry ---------- */
 
@@ -13,7 +14,7 @@ export type PageKey =
   | "daily-sales" | "payouts" | "posting" | "sales-match" | "clearing"
   | "bank-rec" | "journals" | "integrations" | "rules" | "settings"
   // Reports
-  | "rep-overview" | "pnl" | "balance-sheet" | "cash-flow" | "sales-channel" | "payout-aging" | "fees-refunds" | "month-pack"
+  | "rep-overview" | "rep-decks" | "pnl" | "balance-sheet" | "cash-flow" | "sales-channel" | "payout-aging" | "fees-refunds" | "month-pack"
   // AI dashboard
   | "ai-ask" | "ai-insights" | "ai-anomalies" | "ai-forecasts";
 
@@ -30,16 +31,20 @@ const rep = (key: PageKey, label: string, icon: React.ReactNode, section = "Repo
 const ai = (key: PageKey, label: string, icon: React.ReactNode): PageDef => ({ key, label, icon, area: "ai", section: "AI dashboard" });
 
 /** A route is a page key, or "journal:<dayId>" for one day's sales journal. */
-export type Route = PageKey | `journal:${string}` | `payout:${string}` | `pj:${string}` | `sm:${string}` | `bank:${string}`;
+export type Route = PageKey | `journal:${string}` | `payout:${string}` | `pj:${string}` | `sm:${string}` | `bank:${string}` | `report:${string}` | `deck:${string}`;
+export const isReport = (r: Route): r is `report:${string}` => r.startsWith("report:");
+export const isDeck = (r: Route): r is `deck:${string}` => r.startsWith("deck:");
 export const isJournal = (r: Route): r is `journal:${string}` => r.startsWith("journal:");
 export const isPayout = (r: Route): r is `payout:${string}` => r.startsWith("payout:");
 export const isSM = (r: Route): r is `sm:${string}` => r.startsWith("sm:");
 export const isBank = (r: Route): r is `bank:${string}` => r.startsWith("bank:");
 export const isPJ = (r: Route): r is `pj:${string}` => r.startsWith("pj:");
-export const baseOf = (r: Route): PageKey => (isJournal(r) ? "daily-sales" : isPayout(r) ? "payouts" : isPJ(r) ? "posting" : isSM(r) ? "sales-match" : isBank(r) ? "bank-rec" : (r as PageKey));
+export const baseOf = (r: Route): PageKey => (isReport(r) ? "rep-overview" : isDeck(r) ? "rep-decks" : isJournal(r) ? "daily-sales" : isPayout(r) ? "payouts" : isPJ(r) ? "posting" : isSM(r) ? "sales-match" : isBank(r) ? "bank-rec" : (r as PageKey));
 export function defOf(r: Route): PageDef {
+  if (isReport(r)) return { key: "rep-overview", label: (() => { const x = getReport(r.slice(7)); return x ? titleOf(x) : "Report"; })(), icon: Icon.sparkle, area: "reports", section: "Reports" };
+  if (isDeck(r)) return { key: "rep-decks", label: getDeck(r.slice(5))?.title ?? "Deck", icon: Icon.deck, area: "reports", section: "Decks" };
   if (isPayout(r)) return { key: "payouts", label: r.slice(7), icon: Icon.payouts, area: "o2c", section: "All payouts" };
-  if (isSM(r)) return { key: "sales-match", label: `${r.slice(3)} · Reconciliation`, icon: Icon.check, area: "o2c", section: "Reconciliation" };
+  if (isSM(r)) return { key: "sales-match", label: `${r.slice(3)} · Matching`, icon: Icon.check, area: "o2c", section: "Matching" };
   if (isPJ(r)) return { key: "posting", label: `BLD-${r.slice(3)}`, icon: Icon.journal, area: "o2c", section: "Journal entries" };
   if (isBank(r)) return { key: "bank-rec", label: r.slice(5), icon: Icon.bank, area: "o2c", section: "Bank reconciliation" };
   if (!isJournal(r)) return PAGES[r];
@@ -55,7 +60,7 @@ export const PAGES: Record<PageKey, PageDef> = {
   "daily-sales": o2c("daily-sales", "Daily sales", Icon.chart, "Order to cash", "#d9534f"),
   payouts: o2c("payouts", "All payouts", Icon.list, "Payouts"),
   posting: o2c("posting", "Journal entries", Icon.post, "Order to cash"),
-  "sales-match": o2c("sales-match", "Reconciliation", Icon.check, "Order to cash"),
+  "sales-match": o2c("sales-match", "Matching", Icon.check, "Order to cash"),
   clearing: o2c("clearing", "Clearing accounts", Icon.scale, "Order to cash"),
   "bank-rec": o2c("bank-rec", "Bank reconciliation", Icon.bank, "Books"),
   journals: o2c("journals", "Journals", Icon.journal, "Books"),
@@ -64,15 +69,16 @@ export const PAGES: Record<PageKey, PageDef> = {
   settings: o2c("settings", "Settings", Icon.settings),
 
   "rep-overview": rep("rep-overview", "Overview", Icon.today),
+  "rep-decks": rep("rep-decks", "Decks", Icon.deck),
   pnl: rep("pnl", "Profit & loss", Icon.reports, "Financial statements"),
   "balance-sheet": rep("balance-sheet", "Balance sheet", Icon.scale, "Financial statements"),
   "cash-flow": rep("cash-flow", "Cash flow", Icon.payouts, "Financial statements"),
   "sales-channel": rep("sales-channel", "Sales by channel", Icon.chart, "Sales"),
   "payout-aging": rep("payout-aging", "Payout aging", Icon.close, "Sales"),
   "fees-refunds": rep("fees-refunds", "Fees & refunds", Icon.journal, "Sales"),
-  "month-pack": rep("month-pack", "Month-end pack", Icon.post, "Saved"),
+  "month-pack": rep("month-pack", "Month-end pack", Icon.post, "Packs"),
 
-  "ai-ask": ai("ai-ask", "Ask Blade", Icon.sparkle),
+  "ai-ask": ai("ai-ask", "Ask Ronin", Icon.blade),
   "ai-insights": ai("ai-insights", "Insights", Icon.today),
   "ai-anomalies": ai("ai-anomalies", "Anomalies", Icon.review),
   "ai-forecasts": ai("ai-forecasts", "Forecasts", Icon.chart),

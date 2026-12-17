@@ -7,7 +7,7 @@ import { PLogo } from "./logos";
 import { AccountPicker } from "./AccountPicker";
 import { ManualMatch } from "./ManualMatch";
 import { ActivityCard, type Act } from "./cards";
-import { ACCOUNT, compare, dayLabel, dismiss, matchLines, money, restore, unmatchLine, monthOfLine, useBankRec, type BankLine, type Book } from "./bankRecData";
+import { ACCOUNT, compare, dayLabel, dismiss, matchLines, money, openBooks, restore, unmatchLine, monthOfLine, useBankRec, type BankLine, type Book } from "./bankRecData";
 import { BANK_ACCOUNTS, FEE_ACCOUNT, GROUPS, ToastHost, TYPE_LABEL, confirmLines, explain, inOrder, matchTo, nextOf, okIcon, plural, say, status, subOf, titleOf, warnIcon, type Next } from "./bankRecParts";
 
 /* One bank line, laid out like the Sales journal detail page: actions in the breadcrumb bar, a tabs row with the
@@ -16,6 +16,7 @@ import { BANK_ACCOUNTS, FEE_ACCOUNT, GROUPS, ToastHost, TYPE_LABEL, confirmLines
    match; a cell that disagrees is amber with the reason on hover, and the total row gives the difference.
    The details panel holds the next step, the properties and the activity. */
 
+type Tab = "all" | "bank" | "books";
 function tagOf(l: BankLine, c: Book, n: Next, used: boolean): { text: string; tone: "ok" | "warn" | "muted" } {
   if (l.matchedTo.includes(c.ref)) return { text: "Matched", tone: "ok" };
   if (used) return { text: "Matched elsewhere", tone: "muted" };
@@ -27,8 +28,6 @@ function tagOf(l: BankLine, c: Book, n: Next, used: boolean): { text: string; to
   if (c.amount !== l.amount) return { text: "Amount differs", tone: "warn" };
   return n.kind === "match" && n.refs.includes(c.ref) ? { text: "Best match", tone: "ok" } : { text: "Same amount", tone: "muted" };
 }
-
-type Tab = "all" | "bank" | "books";
 type Look = "table" | "side";
 const LOOK_KEY = "blade.bankLineLook";
 const readLook = (): Look => { try { return localStorage.getItem(LOOK_KEY) === "side" ? "side" : "table"; } catch { return "table"; } };
@@ -42,8 +41,8 @@ function SideBySide({ l, n, shown, used, open, onToggle, actions }: {
   if (!shown.length) return (
     <div className="jd-grid sb jd-row bk-none">
       {bank}<div className="td r net">{money(l.amount)}</div>
-      <div className="td bk-st off">{warnIcon}<span>{n.kind === "close" ? "Bank only" : "Missing"}</span></div>
-      <div className="td bk-ref"><b>{n.kind === "close" ? "No entry needed" : "No entry found"}</b><span>{n.kind === "close" ? `Books to ${n.refs[0]}` : "Find a match or close it to an account"}</span></div><div className="td r dash last">—</div>
+      <div className="td bk-ref"><b>{n.kind === "close" ? "No entry needed" : "No entry found"}</b><span>{n.kind === "close" ? `Books to ${n.refs[0]}` : "Find a match or close it to an account"}</span></div><div className="td r dash">—</div>
+      <div className="td last bk-st off">{warnIcon}<span>{n.kind === "close" ? "Bank only" : "Missing"}</span></div>
     </div>
   );
   return <>{shown.map((c) => {
@@ -53,17 +52,17 @@ function SideBySide({ l, n, shown, used, open, onToggle, actions }: {
         <div className={`jd-grid sb jd-row sb-head${act ? " bk-acts" : ""}`} role="button" tabIndex={0} aria-expanded={on} onClick={() => onToggle(c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(c); } }}>
           <div className="td first sb-caret"><span className={`jd-caret${on ? " on" : ""}`}>{Icon.caretTri}</span><span className="sb-name"><b>{l.party}</b><span>{l.id} · {dayLabel(l.day)}</span></span></div>
           <div className="td r net">{money(l.amount)}</div>
-          <div className={`td bk-st ${tag.tone}`}>{tag.tone === "ok" ? okIcon : tag.tone === "warn" ? warnIcon : <span className="bk-dot" />}<span>{tag.text}</span></div>
           <div className="td bk-ref"><b>{c.ref}</b><span>{c.desc}</span></div>
-          <div className="td r net last">{money(c.amount)}{act && <span className="bk-act" onClick={(e) => e.stopPropagation()}>{act}</span>}</div>
+          <div className="td r net">{money(c.amount)}</div>
+          <div className={`td last bk-st ${tag.tone}`}>{tag.tone === "ok" ? okIcon : tag.tone === "warn" ? warnIcon : <span className="bk-dot" />}<span>{tag.text}</span>{act && <span className="bk-act" onClick={(e) => e.stopPropagation()}>{act}</span>}</div>
         </div>
         {on && compare(l, c, used(c)).map((r) => (
           <div key={r.field} className={`jd-grid sb jd-row sb-field${r.ok ? "" : " off"}`}>
             <div className="td first faint sb-label">{r.field}</div>
             <div className="td r">{r.bank}</div>
-            <div className={`td bk-st${r.ok ? "" : " off"}`}>{r.ok ? okIcon : warnIcon}<span>{r.text}</span></div>
             <div className="td faint">{r.field}</div>
-            <div className={`td r last${r.ok ? "" : " bk-off"}`}>{r.books}</div>
+            <div className={`td r${r.ok ? "" : " bk-off"}`}>{r.books}</div>
+            <div className={`td last bk-st${r.ok ? "" : " off"}`}>{r.ok ? okIcon : warnIcon}<span>{r.text}</span></div>
           </div>
         ))}
       </div>
@@ -170,12 +169,12 @@ export function BankLinePage({ id, active, sidebarHidden, toggleSidebar, onOpen 
   const bookLabel = l.kind === "payout" ? "Payout journal" : isOpen ? "Possible entries" : "Matched entry";
 
   const acts: Act[] = [
-    { key: "clr", actor: "blade", text: `${ACCOUNT.bank} cleared this line`, time: dayLabel(l.day) },
+    { key: "clr", actor: "bank", text: `${ACCOUNT.bank} cleared this line`, time: dayLabel(l.day) },
     l.kind === "payout"
-      ? { key: "pj", actor: "blade", text: `Blade built the payout journal ${l.candidates[0].ref}`, time: dayLabel(l.day) }
-      : { key: "find", actor: "blade", text: `Blade found ${l.candidates.length ? plural(l.candidates.length, "possible entry", "possible entries") : "no matching entry"} in NetSuite`, time: dayLabel(l.day) },
+      ? { key: "pj", actor: "blade", text: `Ronin built the payout journal ${l.candidates[0].ref}`, time: dayLabel(l.day) }
+      : { key: "find", actor: "blade", text: `Ronin found ${l.candidates.length ? plural(l.candidates.length, "possible entry", "possible entries") : "no matching entry"} in NetSuite`, time: dayLabel(l.day) },
     ...gone.map((r) => ({ key: `x${r}`, actor: "you" as const, text: `You dismissed ${r}`, time: "now" })),
-    ...(!isOpen ? [{ key: "done", actor: (l.how === "auto" ? "blade" : "you") as Act["actor"], tone: "ok" as const, text: `${l.how === "auto" ? "Blade" : "You"} ${l.how === "closed" ? "booked it to" : l.how === "posted" ? "posted and matched" : "matched it to"} ${l.matchedTo.join(" + ")}`, time: dayLabel(l.day) }] : []),
+    ...(!isOpen ? [{ key: "done", actor: (l.how === "auto" ? "blade" : "you") as Act["actor"], tone: "ok" as const, text: `${l.how === "auto" ? "Ronin" : "You"} ${l.how === "closed" ? "booked it to" : l.how === "posted" ? "posted and matched" : "matched it to"} ${l.matchedTo.join(" + ")}`, time: dayLabel(l.day) }] : []),
   ];
 
   const group = (key: string, icon: React.ReactNode, name: string, meta: string, bank: number | null, book: number | null) => {
@@ -254,10 +253,10 @@ export function BankLinePage({ id, active, sidebarHidden, toggleSidebar, onOpen 
             {look === "side" ? (
               <div className="jd-grid sb thead">
                 <div className="th first">{Icon.bank}{ACCOUNT.bank} •• {ACCOUNT.mask}</div><div className="th r">Amount</div>
-                <div className="th">Result</div>
-                <div className="th">{Icon.journal}NetSuite</div><div className="th r last">Amount</div>
+                <div className="th">{Icon.journal}NetSuite</div><div className="th r">Amount</div>
+                <div className="th last">Result</div>
               </div>
-            ) : <div className="jd-grid bk thead">
+            ) : look === "table" && <div className="jd-grid bk thead">
               <div className="th first tall">Line</div>
               <div className="th tall">Reference</div>
               <div className="th tall">Counterparty</div>
@@ -277,9 +276,9 @@ export function BankLinePage({ id, active, sidebarHidden, toggleSidebar, onOpen 
             <div className="jd-grid sb jd-total">
               <div className="td first bold">{diff ? `Difference · ${money(Math.abs(diff))}` : "Difference · $0.00"}</div>
               <div className="td r net bold">{money(l.amount)}</div>
-              <div className="td">{diff ? <span className="bk-st off">{warnIcon}<span>{n.kind === "choose" ? "Pick one entry" : counted.length ? "Doesn't tie out" : "Nothing to tie to"}</span></span> : <span className="bk-st ok">{okIcon}<span>Ties out</span></span>}</div>
               <div className="td" />
-              <div className="td r net bold last">{counted.length ? money(books) : "—"}</div>
+              <div className="td r net bold">{counted.length ? money(books) : "—"}</div>
+              <div className="td last">{diff ? <span className="bk-st off">{warnIcon}<span>{n.kind === "choose" ? "Pick one entry" : counted.length ? "Doesn't tie out" : "Nothing to tie to"}</span></span> : <span className="bk-st ok">{okIcon}<span>Ties out</span></span>}</div>
             </div>
           </>}
 
@@ -314,11 +313,13 @@ export function BankLinePage({ id, active, sidebarHidden, toggleSidebar, onOpen 
               {shown.map((c, i) => {
                 const f = Object.fromEntries(compare(l, c, used(c)).map((r) => [r.field, r]));
                 const tag = tagOf(l, c, n, used(c)), act = entryActions(c);
-                const cell = (k: string, body: React.ReactNode, cls = "") => <div className={`td ${cls}${f[k].ok ? "" : " bk-off"}`} title={`${k}: ${f[k].text}`}>{body}</div>;
+                const flag = (k: string) => (f[k].ok ? null : <span className="bk-flag" title={`${k}: ${f[k].text}`}>{warnIcon}</span>);
+                const cell = (k: string, body: React.ReactNode, cls = "") => <div className={`td ${cls}`} title={f[k].ok ? undefined : `${k}: ${f[k].text}`}>{body}{flag(k)}</div>;
+                const best = counted.some((x) => x.ref === c.ref) && n.kind !== "choose";
                 return (
-                  <div key={c.ref} className={`jd-grid bk jd-row${act ? " bk-acts" : ""}`}>
+                  <div key={c.ref} className={`jd-grid bk jd-row${act ? " bk-acts" : ""}${best ? " bk-best" : ""}`}>
                     <div className="td first mono faint">{i + 2}</div>
-                    {cell("Reference", <><b>{c.ref}</b><span>{c.desc}</span></>, "bk-ref")}
+                    <div className="td bk-refrow"><span className="bk-refcol"><b>{c.ref}</b><span>{c.desc}</span></span>{flag("Reference")}</div>
                     {cell("Counterparty", <span className="bk-txt">{c.party}</span>)}
                     {cell("Date", dayLabel(c.day))}
                     <div className={`td bk-st ${tag.tone}`} title={`Status: ${f.Status.text}`}>{tag.tone === "ok" ? okIcon : tag.tone === "warn" ? warnIcon : <span className="bk-dot" />}<span>{tag.text}</span>{act && <span className="bk-act">{act}</span>}</div>
@@ -342,7 +343,49 @@ export function BankLinePage({ id, active, sidebarHidden, toggleSidebar, onOpen 
             <div className="td r net bold grp">{money(l.amount)}</div>
             <div className="td r net bold last">{counted.length ? money(books) : "—"}</div>
           </div>
+
           </>}
+          {/* Under the ledger, as on the journal page: the best entry checked field by field, then the nearest
+              open entries Blade didn't suggest, each with the reason. */}
+          {(() => {
+            const c = counted[0] ?? shown[0];
+            if (!c || (look === "table" && tab === "bank")) return null;
+            const rows = compare(l, c, used(c));
+            return (
+              <section className="bk-sec">
+                <button className="bk-sec-head" aria-expanded={!shut.checks} onClick={() => setShut((x) => ({ ...x, checks: !x.checks }))}><span className={`jd-card-caret${shut.checks ? " closed" : ""}`}>{Icon.caretTri}</span>Checks<span>{c.ref} · {rows.filter((r) => r.ok).length}/{rows.length} agree</span></button>
+                {!shut.checks && <><div className="jd-grid ck thead"><div className="th first">Field</div><div className="th">{ACCOUNT.bank}</div><div className="th">NetSuite</div><div className="th last">Result</div></div>
+                {rows.map((r) => (
+                  <div key={r.field} className={`jd-grid ck jd-row${r.ok ? "" : " ck-off"}`}>
+                    <div className="td first faint">{r.field}</div><div className="td"><span className="bk-txt">{r.bank}</span></div><div className="td"><span className="bk-txt">{r.books}</span></div>
+                    <div className={`td last bk-st${r.ok ? " ok" : " off"}`}>{r.ok ? okIcon : warnIcon}<span>{r.text}</span></div>
+                  </div>
+                ))}</>}
+              </section>
+            );
+          })()}
+          {(() => {
+            if (!isOpen || l.kind === "payout" || (look === "table" && tab === "bank")) return null;
+            const near = openBooks(run, l).filter((b) => !shown.some((c) => c.ref === b.ref) && !gone.includes(b.ref))
+              .map((b) => ({ b, d: Math.abs(b.day - l.day), a: Math.round(Math.abs(b.amount - l.amount) * 100) / 100 }))
+              .sort((x, y) => x.a - y.a || x.d - y.d).slice(0, 5);
+            if (!near.length) return null;
+            return (
+              <section className="bk-sec">
+                <button className="bk-sec-head" aria-expanded={!shut.near} onClick={() => setShut((x) => ({ ...x, near: !x.near }))}><span className={`jd-card-caret${shut.near ? " closed" : ""}`}>{Icon.caretTri}</span>Other open entries<span>{near.length} closest that Blade didn't suggest</span></button>
+                {!shut.near && <><div className="jd-grid nm thead"><div className="th first">Reference</div><div className="th">Counterparty</div><div className="th">Date</div><div className="th">Why not</div><div className="th r last">NetSuite</div></div>
+                {near.map(({ b, d, a }) => (
+                  <div key={b.ref} className="jd-grid nm jd-row">
+                    <div className="td first bk-ref"><b>{b.ref}</b><span>{b.desc}</span></div>
+                    <div className="td"><span className="bk-txt">{b.party}</span></div>
+                    <div className="td">{dayLabel(b.day)}</div>
+                    <div className="td bk-st muted"><span>{[a ? `${money(a)} ${Math.abs(b.amount) < Math.abs(l.amount) ? "short" : "over"}` : "", d > 3 ? `${d} days apart` : "", b.party !== l.party ? "different party" : ""].filter(Boolean).join(" · ") || "Close, but not suggested"}</span></div>
+                    <div className="td r net last">{money(b.amount)}</div>
+                  </div>
+                ))}</>}
+              </section>
+            );
+          })()}
         </div>
       </div>
 
@@ -367,7 +410,7 @@ export function BankLinePage({ id, active, sidebarHidden, toggleSidebar, onOpen 
       </aside>
 
       {manual && (
-        <ManualMatch run={run} line={l} active={active} onClose={() => setManual(false)}
+        <ManualMatch run={run} line={l} active={active} sidebarHidden={sidebarHidden} toggleSidebar={toggleSidebar} onClose={() => setManual(false)}
           onConfirm={(ids, refs) => { matchLines(ids, refs, "manual"); setManual(false); say(`${ids.join(" + ")} matched to ${refs.join(" + ")}`, () => unmatchLine(ids[0])); const next = queue.slice(at + 1).concat(queue.slice(0, at)).find((x) => !ids.includes(x.id)); if (next) goTo(next); else toList(); }} />
       )}
       <ToastHost active={active} />

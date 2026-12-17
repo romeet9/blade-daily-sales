@@ -18,7 +18,7 @@ const TIPS: Record<string, { title: string; intro: string; rows: TipRow[] }> = {
   },
   orderStatus: {
     title: "Order status",
-    intro: "Whether Blade can account for every dollar in the payout: orders, refunds, fees and adjustments.",
+    intro: "Whether Ronin can account for every dollar in the payout: orders, refunds, fees and adjustments.",
     rows: [
       { term: "All explained", text: "Every line traced to a sale, refund or fee. Nothing to do." },
       { term: "1 unexplained", text: "A line, usually a fee or adjustment, has no account. Classify it so the payout journal can post." },
@@ -115,7 +115,7 @@ const TIPS: Record<string, { title: string; intro: string; rows: TipRow[] }> = {
   },
   lineMatch: {
     title: "Match",
-    intro: "Whether Blade could trace this payout line to something it knows.",
+    intro: "Whether Ronin could trace this payout line to something it knows.",
     rows: [
       { term: "100%", text: "Traced exactly: an order on Daily sales, a refund or a known fee." },
       { term: "99%", text: "Traced, with a small doubt, like a rounded amount. No action needed." },

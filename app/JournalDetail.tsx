@@ -130,7 +130,7 @@ export function JournalDetail({ dayId, active, onOpenDailySales, sidebarHidden, 
     });
   }
   const events: Act[] = [
-    { key: "built", actor: "blade", text: `Blade built the journal from ${int(j.orders)} orders · ${j.lineCount} lines`, time: j.day.date },
+    { key: "built", actor: "blade", text: `Ronin built the journal from ${int(j.orders)} orders · ${j.lineCount} lines`, time: j.day.date },
     { key: "tie", actor: "blade", tone: "ok", text: `Ties out to all ${j.groups.length} processor reports`, time: j.day.date },
     j.day.state === "draft"
       ? { key: "post", actor: "blade", text: "Draft · waiting to be posted to NetSuite", time: j.day.date }

@@ -84,7 +84,7 @@ export function PayoutJournal({ id, active, onBack, onOpenPayout, sidebarHidden,
 
   const acts: Act[] = [];
   if (p.arrived) {
-    acts.push({ key: "b", actor: "blade", text: `Blade built the journal from ${nPayoutLines.toLocaleString("en-US")} payout lines`, time: p.arrived });
+    acts.push({ key: "b", actor: "blade", text: `Ronin built the journal from ${nPayoutLines.toLocaleString("en-US")} payout lines`, time: p.arrived });
     j.lines.filter((l) => l.lineId).forEach((l) => {
       acts.push({ key: `x${l.n}`, actor: "blade", tone: "warn", text: `Line ${l.n} needs an account · $${money(l.debit ?? 0)}`, time: p.arrived! });
       if (cls[l.lineId!]) acts.push({ key: `c${l.n}`, actor: "you", text: `You booked line ${l.n} to ${cls[l.lineId!].split(" · ")[0]}`, time: "now" });

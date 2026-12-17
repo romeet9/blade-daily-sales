@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
-import { AREAS, PAGES, Topbar, baseOf, defOf, isBank, isJournal, isPayout, isPJ, isSM, type Area, type PageKey, type Route } from "./chrome";
+import { AREAS, PAGES, Topbar, baseOf, defOf, isBank, isDeck, isJournal, isPayout, isPJ, isReport, isSM, type Area, type PageKey, type Route } from "./chrome";
+import { AskRonin, DeckView, DecksHome, ReportsHome, ReportView } from "./Reports";
+import { TEMPLATE_IDS } from "./reportsData";
 import { DailySales } from "./DailySales";
 import { JournalDetail } from "./JournalDetail";
 import { AllPayouts } from "./AllPayouts";
@@ -370,6 +372,18 @@ export default function Page() {
                 <PayoutDetail id={t.page.slice(7)} active={t.id === activeId} onBack={() => go("payouts")} onOpenJournal={() => go("daily-sales")} {...common} />
               ) : isJournal(t.page) ? (
                 <JournalDetail dayId={t.page.slice(8)} active={t.id === activeId} onOpenDailySales={() => go("daily-sales")} {...common} />
+              ) : t.page === "ai-ask" ? (
+                <AskRonin onOpen={(r, nt) => go(r, nt)} {...common} />
+              ) : t.page === "rep-overview" ? (
+                <ReportsHome onOpen={(r, nt) => go(r, nt)} {...common} />
+              ) : t.page === "rep-decks" ? (
+                <DecksHome onOpen={(r, nt) => go(r, nt)} {...common} />
+              ) : (TEMPLATE_IDS as readonly string[]).includes(t.page) ? (
+                <ReportView key={t.page} id={t.page} active={t.id === activeId} onOpen={(r, nt) => go(r, nt)} {...common} />
+              ) : isReport(t.page) ? (
+                <ReportView key={t.page} id={t.page.slice(7)} active={t.id === activeId} onOpen={(r, nt) => go(r, nt)} {...common} />
+              ) : isDeck(t.page) ? (
+                <DeckView key={t.page} id={t.page.slice(5)} onOpen={(r, nt) => go(r, nt)} {...common} />
               ) : t.page === "new" ? (
                 <NewTab active={t.id === activeId} onGo={(p) => go(p)} {...common} />
               ) : (

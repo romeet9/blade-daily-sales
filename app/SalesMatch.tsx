@@ -122,7 +122,7 @@ export function SalesMatch({ active, sidebarHidden, toggleSidebar, onOpen }: { a
         crumbs={[
           { icon: Icon.o2c, label: "Order to cash", cls: "o2c" },
           { icon: Icon.payouts, label: "Payouts", cls: "je" },
-          { icon: Icon.check, label: "Reconciliation", cls: "po" },
+          { icon: Icon.check, label: "Matching", cls: "po" },
         ]}
         starred={starred}
         onStar={() => setStarred((v) => !v)}
@@ -194,7 +194,7 @@ export function SalesMatch({ active, sidebarHidden, toggleSidebar, onOpen }: { a
 
           {shown.length === 0 && <div className="empty">No payouts match these filters.</div>}
           {shown.map((m) => (
-            <div key={m.payout.id} className={`jd-grid sm jd-row po-row${m.status === "blocked" || m.exceptions.length ? " attn" : ""}`} data-route={`sm:${m.payout.id}`} data-route-label={`${m.payout.id} · Reconciliation`} onClick={(e) => onOpen(m.payout.id, e.metaKey || e.ctrlKey)}>
+            <div key={m.payout.id} className={`jd-grid sm jd-row po-row${m.status === "blocked" || m.exceptions.length ? " attn" : ""}`} data-route={`sm:${m.payout.id}`} data-route-label={`${m.payout.id} · Matching`} onClick={(e) => onOpen(m.payout.id, e.metaKey || e.ctrlKey)}>
               <div className="td first po-id"><span className="po-logo">{PLogo[m.payout.processor]}</span><b>{m.payout.id}</b></div>
               <div className="td">{m.payout.period}</div>
               <div className="td r mono">{m.payout.lines.toLocaleString("en-US")}</div>

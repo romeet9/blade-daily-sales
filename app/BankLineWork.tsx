@@ -96,7 +96,7 @@ export function LineWork({ run, row, busy, onTouch, onManual, onOpen, onMenu, on
             <p className="bf-amt">{money(l.amount)}{done && <span className="br-verdict">{okIcon}{l.how === "closed" ? "Booked" : "Matched"}</span>}</p>
             <dl>
               <div><dt>{done && l.how !== "closed" ? "Entry" : "Account"}</dt><dd>{n.refs.join(" + ")}</dd></div>
-              <div><dt>Status</dt><dd>{done ? (l.how === "auto" ? "Matched by Blade" : l.how === "posted" ? "Journal posted" : l.how === "closed" ? "Booked by you" : "Matched by hand") : "Not booked yet"}</dd></div>
+              <div><dt>Status</dt><dd>{done ? (l.how === "auto" ? "Matched by Ronin" : l.how === "posted" ? "Journal posted" : l.how === "closed" ? "Booked by you" : "Matched by hand") : "Not booked yet"}</dd></div>
             </dl>
           </section>
         ) : whole ? (

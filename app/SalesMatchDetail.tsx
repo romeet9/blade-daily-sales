@@ -84,7 +84,7 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
 
   const [reasoned, setReasoned] = useState(false);
   const exceptions = [
-    { key: "short" as ExcType, cause: "Late capture or held payment", fix: "Blade looks for it in the next payout" },
+    { key: "short" as ExcType, cause: "Late capture or held payment", fix: "Ronin looks for it in the next payout" },
     { key: "over" as ExcType, cause: "Sale added after the day's journal posted", fix: "Update the day's sales journal" },
     { key: "count" as ExcType, cause: "Split or combined orders", fix: "Review and match with a reason" },
   ];
@@ -96,7 +96,7 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
         toggleSidebar={toggleSidebar}
         crumbs={[
           { icon: Icon.o2c, label: "Order to cash", cls: "o2c" },
-          { icon: Icon.check, label: "Reconciliation", cls: "po", onClick: onBack },
+          { icon: Icon.check, label: "Matching", cls: "po", onClick: onBack },
           { icon: PLogo[p.processor], label: `${p.id} · ${p.period}`, cls: "logo" },
         ]}
         starred={starred}

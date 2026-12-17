@@ -11,7 +11,9 @@ const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
 const amount = (lo: number, hi: number) => Math.round((lo + rand() * (hi - lo)) * 100) / 100;
 const pad = (n: number) => String(n).padStart(4, "0");
-const b = (ref: string, desc: string, party: string, amt: number, state: BookState, extra: Partial<Book> = {}): Book => ({ ref, desc, day: DAY, party, amount: amt, state, ...extra });
+// An entry's date is the one in its description ("Invoice due Dec 10"), else the busy day itself.
+const dueDay = (desc: string) => { const m = desc.match(/Dec (\d+)$/); return m ? +m[1] : DAY; };
+const b = (ref: string, desc: string, party: string, amt: number, state: BookState, extra: Partial<Book> = {}): Book => ({ ref, desc, day: dueDay(desc), party, amount: amt, state, ...extra });
 
 const CUSTOMERS = [
   "Northgate Retail", "Harbor & Pine Inc.", "Meridian Boutique", "Allston Outfitters", "Marina Office Supplies", "Cedar & Co.", "Bluebird Market", "Copper Lane Goods",

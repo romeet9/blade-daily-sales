@@ -398,7 +398,8 @@ export function BankRec({ active, sidebarHidden, toggleSidebar, onOpen }: { acti
     });
   }
 
-  const open = (id: string, nt = false) => { setCursor(id); onOpen(`bank:${id}`, nt); };
+  // A bank line opens in the manual-match sheet over this page; there's no separate page for it.
+  const open = (id: string, _nt = false) => { setCursor(id); setManual(id); };
 
   /** The row's own button. One-step lines finish here; the cursor moves to the next row. */
   function act({ l, n }: Row) {
@@ -507,6 +508,16 @@ export function BankRec({ active, sidebarHidden, toggleSidebar, onOpen }: { acti
   // Only posted entries belong to the bank account in the books; an open invoice isn't cash yet.
   const recItems = layout === "reconcile" ? recRows(flat, tab === "matched" || filters.length ? [] : unusedBooks(run).filter((b) => b.state === "posted" && !proposed.has(b.ref) && (!term || `${b.ref} ${b.party} ${b.desc} ${b.amount.toFixed(2)} ${money(b.amount)}`.toLowerCase().includes(term)))) : [];
   const rowProps = { run, rows: flat, busy: !active || !!manual || menuOpen || addOpen || displayOpen || monthOpen, cursor, picked, onCursor: setCursor, onOpen: open, onAct: act };
+
+  // Match manually is its own page: it takes the place of the list until it's confirmed or left.
+  if (manualLine) return (
+    <main className="main jd-main br mm-main" ref={mainRef}>
+      <ManualMatch key={manualLine.id} run={run} line={manualLine} active={active} sidebarHidden={sidebarHidden} toggleSidebar={toggleSidebar} onClose={() => setManual(null)}
+        onConfirm={(ids, refs, note) => { matchLines(ids, refs, "manual"); setManual(null); say(`${ids.join(" + ")} matched to ${refs.join(" + ")}${note ? ` · “${note}”` : ""}`, () => unmatchLine(ids[0])); }}
+        onUnmatch={() => { unmatchLine(manualLine.id); setManual(null); say(`${manualLine.id} unmatched`); }} />
+      <ToastHost active={active} lifted />
+    </main>
+  );
 
   return (
     <main className="main jd-main br" ref={mainRef}>
@@ -689,10 +700,6 @@ export function BankRec({ active, sidebarHidden, toggleSidebar, onOpen }: { acti
         </div>
       )}
 
-      {manualLine && (
-        <ManualMatch run={run} line={manualLine} active={active} onClose={() => setManual(null)}
-          onConfirm={(ids, refs) => { matchLines(ids, refs, "manual"); setManual(null); say(`${ids.join(" + ")} matched to ${refs.join(" + ")}`, () => unmatchLine(ids[0])); }} />
-      )}
       <ToastHost active={active} lifted={sel.length > 0 || byRows || layout === "reconcile"} />
     </main>
   );

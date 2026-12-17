@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "./icons";
+import { Icon, BLADE_MARK } from "./icons";
 
 /* Panel cards in Linear's style (see Linear project details: Milestones, Activity).
    - Activity: one line per event — actor icon · "who did what" · date. Last 3 shown, "See all" for the rest.
@@ -10,10 +10,11 @@ import { Icon } from "./icons";
 
 /* ---------- Activity ---------- */
 
-export type Act = { key: string; actor: "blade" | "you"; tone?: "warn" | "ok"; text: string; time: string };
+export type Act = { key: string; actor: "blade" | "you" | "bank"; tone?: "warn" | "ok"; text: string; time: string };
 
 const actorIco = {
-  blade: <span className="act-av blade" aria-label="Blade">B</span>,
+  bank: <span className="act-av bank" aria-label="Bank">{Icon.bank}</span>,
+  blade: <span className="act-av blade" aria-label="Ronin"><svg viewBox="0 0 24.6406 24.6406" aria-hidden="true"><path fill="#fff" d={BLADE_MARK} /></svg></span>,
   you: (
     <span className="act-av you" aria-label="You">
       <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><circle cx="5" cy="3.3" r="2" /><path d="M1.2 9.2c.4-2 1.9-3.1 3.8-3.1s3.4 1.1 3.8 3.1z" /></svg>
