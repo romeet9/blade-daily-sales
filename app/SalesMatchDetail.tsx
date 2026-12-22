@@ -1,234 +1,358 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { Tip } from "./tips";
 import { Topbar } from "./chrome";
 import { PLogo } from "./logos";
-import { StepIcon, type StepState } from "./PayoutDetail";
-import { MatchCell } from "./SalesMatch";
-import { ExceptionsCard } from "./cards";
+import { days } from "./data";
+import { payouts, type Payout } from "./payouts";
 import { journalById, usePosting } from "./payoutJournals";
-import { EXC_LABEL, matchById, resKey, resolve, useResolutions, type ExcType } from "./salesMatchData";
+import { MatchCards, matchNote } from "./MatchCards";
+import { MatchCell, mIco } from "./SalesMatch";
+import { dayAt, dayLabel, matchOf, ordOf, resKey, resolve, useResolutions, type Exc, type Match, type Resolution, type SDay } from "./salesMatchData";
+
+/* One payout's match. Each row is a sales day, each column a payout, and the amount sits under the payout that paid it.
+   This payout is highlighted; the other payouts of the week stay beside it, dimmed. Days that don't tie turn red until
+   they have a reason. While the side panel is open the table shows only this payout's days. */
 
 const money = (v: number) => (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const int = (v: number) => v.toLocaleString("en-US");
-const ok = <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#008236" strokeWidth="1.6" strokeLinecap="round"><path d="M3 7.3l2.6 2.6L11 4.2" /></svg>;
-const warn = <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#BB4D00" strokeWidth="1.3" strokeLinecap="round"><path d="M7 2.2l5.2 9.3H1.8z" /><path d="M7 6v2.3M7 10v.1" /></svg>;
-const wait = <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#B4B4B8" strokeWidth="1.3" strokeDasharray="2 1.8"><circle cx="7" cy="7" r="5.3" /></svg>;
+const r2 = (v: number) => Math.round(v * 100) / 100;
+const sum = (ns: number[]) => r2(ns.reduce((a, b) => a + b, 0));
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+const LAST_DAY = 8; // Dec 8, the newest day on Daily sales
+const WEEK0 = -1; // Sun, Nov 29
+const weekOf = (o: number) => Math.floor((o - WEEK0) / 7);
+const REASONS = ["Clears in a later payout", "Orders split or combined", "Fee or rounding difference", "Other"];
+
+type Tone = "ok" | "bad" | "warn" | "wait";
+type Row = {
+  o: number; id: string; label: string; journal: string;
+  daily: number | null; match: Match | null; day: SDay | null; exc: Exc | null; res: Resolution | null;
+  diff: number | null; tone: Tone; result: string;
+};
+
+const redDot = <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="currentColor" /></svg>;
+const toneIco: Record<Tone, React.ReactNode> = { ok: mIco.matched, bad: redDot, warn: mIco.blocked, wait: mIco.salesdraft };
+const needsReason = (r: Row) => r.tone === "bad";
+const payoutDate = (p: Payout) => p.arrived ?? p.expected;
+
+function rowsFor(week: number, processor: string, matches: Match[], resolutions: Record<string, Resolution>): Row[] {
+  const out: Row[] = [];
+  for (let o = WEEK0 + week * 7; o < WEEK0 + week * 7 + 7 && o <= LAST_DAY; o++) {
+    const [mon, n] = dayAt(o);
+    const id = `${mon}-${n}`;
+    const match = matches.find((m) => m.payout.processor === processor && m.days.some((d) => d.id === id)) ?? null;
+    const day = match?.days.find((d) => d.id === id) ?? null;
+    const listed = days.find((d) => d.id === `${mon.toLowerCase()}-${n}`);
+    const line = listed?.lines.find((l) => l.processor === processor);
+    if (!day && !line) continue;
+    const base = {
+      o, id, label: dayLabel(o), match, day,
+      journal: day ? day.journal.split(" · ")[0] : listed!.chip.split(" · ")[1] ?? (listed!.state === "not-built" ? "Not built" : "Draft"),
+    };
+    const net = line?.net ? Number(line.net.replace(/,/g, "")) : null;
+    const wait = (daily: number | null, result: string): Row => ({ ...base, daily, exc: null, res: null, diff: null, tone: "wait", result });
+    if (!match || !day) { out.push(wait(net, line!.net ? "Not paid out yet" : line!.paidOut.text)); continue; }
+    if (day.amountB === null) { out.push(wait(line ? net : day.amountA, `Payout due ${match.payout.expected}`)); continue; }
+    if (!day.posted) { out.push(wait(day.amountA, "Waiting for journal")); continue; }
+
+    const diff = r2(day.amountA - day.amountB);
+    const exc = match.exceptions.find((e) => e.day === id) ?? null;
+    const res = resolutions[resKey(match.payout.id, id)] ?? null;
+    const off = diff !== 0 || day.ordersA !== day.ordersB;
+    const [tone, result]: [Tone, string] = !off ? ["ok", "Ties"]
+      : res?.kind === "reason" ? ["warn", "Matched with a reason"]
+        : res?.kind === "open" ? ["warn", "Kept open"]
+          : exc?.link ? ["warn", "Explained · paid late"]
+            : ["bad", diff > 0 ? `Paid ${money(diff)} less` : diff < 0 ? `Paid ${money(-diff)} more` : "Order count differs"];
+    out.push({ ...base, daily: day.amountA, exc, res, diff, tone, result });
+  }
+  return out;
+}
+
+function payoutState(m: Match, rows: Row[]): [Tone, string] {
+  if (m.status === "notbuilt") return ["wait", "Not arrived"];
+  if (m.status === "salesdraft") return ["wait", "Waiting"];
+  if (rows.some(needsReason)) return ["bad", "To review"];
+  if (m.status === "blocked") return ["warn", "Blocked"];
+  if (m.status === "unposted") return ["wait", "Not posted"];
+  return rows.some((r) => r.tone === "warn") ? ["warn", "Difference"] : ["ok", "Matched"];
+}
 
 export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJournal, onOpenPayout, onOpenMatch, sidebarHidden, toggleSidebar }: {
-  id: string; active: boolean; onBack: () => void; onOpenDailySales: () => void; onOpenJournal: () => void; onOpenPayout: () => void; onOpenMatch: (id: string) => void; sidebarHidden: boolean; toggleSidebar: () => void;
+  id: string; active: boolean; onBack: () => void; onOpenDailySales: (dayId?: string) => void; onOpenJournal: () => void; onOpenPayout: () => void;
+  onOpenMatch: (id: string, newTab?: boolean) => void; sidebarHidden: boolean; toggleSidebar: () => void;
 }) {
   const st = usePosting();
   const resolutions = useResolutions();
-  const m = matchById(id, st);
+  const matches = useMemo(() => payouts.map((p) => matchOf(p, st)), [st]);
+  const cur = matches.find((m) => m.payout.id === id);
   const j = journalById(id, st);
+  const processor = cur?.payout.processor ?? "";
+  const ords = cur?.days.map((d) => ordOf(d.id)) ?? [0];
+  const [week, setWeek] = useState(() => weekOf(Math.min(Math.max(...ords), LAST_DAY)));
+  const [panel, setPanel] = useState<"day" | "details" | null>(null);
+  const [selId, setSelId] = useState<string | null>(null);
   const [starred, setStarred] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(true);
-  const [cards, setCards] = useState({ props: true, steps: true, exc: true });
   const [panelTop, setPanelTop] = useState(96);
+  const [barW, setBarW] = useState<number>();
   const mainRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const autoClosed = useRef(false);
-  const wasOpen = useRef(false);
 
-  useLayoutEffect(() => {
-    const el = mainRef.current, b = barRef.current;
-    if (!el || !b) return;
-    const place = () => {
-      setPanelTop(b.getBoundingClientRect().bottom - el.getBoundingClientRect().top - el.clientTop);
-      // In a narrow split pane the panel would cover the table: close it, and bring it back when the pane widens.
-      const narrow = el.clientWidth < 760;
-      if (narrow && !autoClosed.current) { autoClosed.current = true; setPanelOpen((o) => { wasOpen.current = o; return false; }); }
-      else if (!narrow && autoClosed.current) { autoClosed.current = false; if (wasOpen.current) setPanelOpen(true); }
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [active]);
+  // This payout's own days, which can run over more than one week.
+  const own: Row[] = [];
+  for (let w = weekOf(Math.min(...ords)); w <= weekOf(Math.max(...ords)); w++) own.push(...rowsFor(w, processor, matches, resolutions).filter((r) => r.match === cur));
+  const off = own.filter((r) => r.tone === "bad" || r.tone === "warn");
+  const open = off.filter(needsReason);
+  const sel = panel === "day" ? off.find((r) => r.id === selId) ?? null : null;
+  const focused = panel === "details" || !!sel;
+  const rows = focused ? own : rowsFor(week, processor, matches, resolutions);
+  const cols = [...new Map(rows.filter((r) => r.match).map((r) => [r.match!.payout.id, r.match!])).values()];
+
+  // The first and last weeks that have anything to show for this processor.
+  const [minWeek, maxWeek] = useMemo(() => {
+    const os = matches.filter((m) => m.payout.processor === processor).flatMap((m) => m.days.map((d) => ordOf(d.id)));
+    return [weekOf(Math.min(...os)), weekOf(LAST_DAY)];
+  }, [matches, processor]);
 
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") { e.preventDefault(); setPanelOpen((v) => !v); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") { e.preventDefault(); setPanel((v) => (v === "details" ? null : "details")); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [active]);
 
-  if (!m || !j) return null;
-  const p = m.payout;
-  const arrived = !!p.arrived;
-  const tot = (k: "ordersA" | "ordersB" | "amountA" | "amountB") => m.days.reduce((s, d) => s + (d[k] ?? 0), 0);
-  const final = m.status === "matched";
-  const short = p.processor.replace(" Payments", "");
+  useLayoutEffect(() => {
+    const m = mainRef.current, b = barRef.current;
+    if (!m || !b) return;
+    // The toolbar keeps the width of the view while a wide grid scrolls sideways under it.
+    const place = () => { setPanelTop(b.getBoundingClientRect().bottom - m.getBoundingClientRect().top - m.clientTop); setBarW(m.clientWidth); };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(m); ro.observe(b);
+    return () => ro.disconnect();
+  }, [active, open.length]);
 
-  const note =
-    m.status === "notbuilt" ? `${p.id} hasn't arrived yet (expected ${p.expected}). The match runs once it arrives and its journal posts.`
-      : m.status === "salesdraft" ? `The ${m.waitingOn} sales journal is still a draft. Post it on Daily sales and the match runs.`
-        : m.exceptions.length ? m.exceptions.map((e) => `${e.detail} ${e.next}`).join(" ")
-        : final ? `All ${m.days.length} sales ${m.days.length === 1 ? "day ties" : "days tie"} to ${p.id}. Both journals are posted, so the match is final.`
-          : `Preview: all ${m.days.length} sales ${m.days.length === 1 ? "day already ties" : "days already tie"} to ${p.id}. The match becomes final once the payout journal (${j.id}) is posted${m.status === "blocked" ? ` — ${j.unexplained} ${j.unexplained === 1 ? "line still needs" : "lines still need"} an account` : ""}.`;
-
-  const steps: { title: string; sub: React.ReactNode; s: StepState; action?: React.ReactNode }[] = [
-    { title: "Sales journals posted", s: m.status === "salesdraft" ? "pending" : "done", sub: m.status === "salesdraft" ? `${m.waitingOn} still a draft` : `${m.days.length} ${m.days.length === 1 ? "journal" : "journals"} · ${p.period}` },
-    { title: "Payout imported", s: arrived ? "done" : "pending", sub: arrived ? `${p.id} · ${p.arrived} · net ${money(p.net)}` : `Expected ${p.expected}` },
-    j.status === "posted" ? { title: "Payout journal posted", s: "done", sub: `${j.posted!.je} · ${j.posted!.date}` }
-      : j.status === "blocked" ? { title: "Payout journal posted", s: "blocked", sub: <span className="amber">Blocked · {j.unexplained} {j.unexplained === 1 ? "line needs" : "lines need"} an account</span>, action: <button className="jd-link-btn" onClick={onOpenJournal}>Fix journal{Icon.linkArrow}</button> }
-        : { title: "Payout journal posted", s: j.status === "ready" ? "ready" : "pending", sub: j.status === "ready" ? "Ready to post" : "Builds when the payout arrives", action: j.status === "ready" ? <button className="jd-link-btn" onClick={onOpenJournal}>Open journal{Icon.linkArrow}</button> : undefined },
-    { title: "Reconciliation · Daily sales = payout", s: final ? (m.exceptions.length ? "blocked" : "current") : "pending", sub: final ? (m.exceptions.length ? <span className="amber">{m.days.length - m.exceptions.length} of {m.days.length} sales days tie · {m.exceptions.length} {m.exceptions.length === 1 ? "difference" : "differences"}</span> : `${m.days.length} of ${m.days.length} sales days tie`) : "Runs once step 3 posts" },
-    { title: "Bank reconciliation · payout = deposit", s: final ? "done" : "pending", sub: final ? `Deposit ${money(p.net)} on ${p.arrived}` : "Runs once step 3 posts" },
-  ];
-  const doneCount = steps.filter((s) => s.s === "done" || s.s === "current").length;
-
-  const exceptions = [
-    { key: "short" as ExcType, cause: "Late capture or held payment", fix: "Ronin looks for it in the next payout" },
-    { key: "over" as ExcType, cause: "Sale added after the day's journal posted", fix: "Update the day's sales journal" },
-    { key: "count" as ExcType, cause: "Split or combined orders", fix: "Review and match with a reason" },
-  ];
+  if (!cur || !j) return null;
+  const p = cur.payout;
+  const showDay = (day: string) => { setPanel("day"); setSelId(day); };
+  const cells = (m: Match) => rows.filter((r) => r.match === m && r.day?.amountB != null);
+  const template = [
+    "calc(104px + var(--edge))", ...(focused ? [] : ["96px"]), "108px",
+    ...cols.map(() => "minmax(108px, 1fr)"), ...(focused ? [] : ["88px"]), "calc(172px + var(--edge))",
+  ].join(" ");
+  const grid = { gridTemplateColumns: template };
+  const lead = focused ? 2 : 3; // columns before the first payout
+  const ranged = rows.length === 1 ? rows[0].id.replace("-", " ") : rows.length ? `${rows[0].id.replace("-", " ")} – ${rows[rows.length - 1].id.replace("-", " ")}` : "No sales";
+  const title = `${p.arrived ? "Payout" : "Due"} · ${payoutDate(p)}`;
+  const dim = (m: Match) => (m === cur ? "" : " mbd-other");
 
   return (
-    <main className="main jd-main" ref={mainRef}>
+    <main className="main jd-main mbd-main" ref={mainRef}>
       <Topbar
         sidebarHidden={sidebarHidden}
         toggleSidebar={toggleSidebar}
         crumbs={[
           { icon: Icon.o2c, label: "Order to cash", cls: "o2c" },
           { icon: Icon.check, label: "Matching", cls: "po", onClick: onBack },
-          { icon: PLogo[p.processor], label: `${p.id} · ${p.period}`, cls: "logo" },
+          { icon: PLogo[p.processor], label: title, cls: "logo" },
         ]}
         starred={starred}
         onStar={() => setStarred((v) => !v)}
       >
         <button className="btn lg">{Icon.upload}Export</button>
-        <button className="btn lg" onClick={onOpenDailySales}>{Icon.chart}Open Daily sales</button>
-        {final
+        <button className="btn lg" onClick={() => onOpenDailySales()}>{Icon.chart}Open Daily sales</button>
+        {cur.status === "matched"
           ? <button className="btn lg">Unmatch</button>
-          : (m.status === "blocked" || m.status === "unposted")
-            ? <button className="btn lg primary" onClick={onOpenJournal}>{Icon.post}{m.status === "blocked" ? "Fix payout journal" : "Post payout journal"}</button>
+          : cur.status === "blocked" || cur.status === "unposted"
+            ? <button className="btn lg primary" onClick={onOpenJournal}>{Icon.post}{cur.status === "blocked" ? "Fix payout journal" : "Post payout journal"}</button>
             : <button className="btn lg" disabled>{Icon.check}Match manually</button>}
       </Topbar>
 
-      <div className={`content jd${panelOpen ? " with-panel" : ""}`}>
+      <div className={`content jd mbd${focused ? " with-panel" : ""}`}>
         <div className="sheet">
           <div className="sheet-head">
-            <div className="toolbar" ref={barRef}>
-              <div className="vtabs" role="tablist">
-                <button role="tab" aria-selected className="vtab on">Sales days<span className="vtab-n">{m.days.length}</span></button>
+            <div ref={barRef} className="mbd-bar" style={{ width: barW }}>
+              <div className="toolbar">
+                <div className="mbd-title">
+                  <span className="mbd-pid">{p.id}</span>
+                  <span>{plural(cur.days.length, "sales day")} · {p.period}</span>
+                  <MatchCell m={cur} />
+                </div>
+                <div className="filters">
+                  <div className="mbd-week">
+                    {!focused && <button className="round-btn" aria-label="Previous week" disabled={week <= minWeek} onClick={() => setWeek(week - 1)}><Chevron left /></button>}
+                    <span aria-live="polite">{ranged}</span>
+                    {!focused && <button className="round-btn" aria-label="Next week" disabled={week >= maxWeek} onClick={() => setWeek(week + 1)}><Chevron /></button>}
+                  </div>
+                  <button className={`round-btn details${panel === "details" ? " on" : ""}`} onClick={() => setPanel(panel === "details" ? null : "details")} aria-label={panel === "details" ? "Hide details" : "Show details"} aria-pressed={panel === "details"} data-tip={panel === "details" ? "Hide details" : "Show details"} data-kbd="⌘I">
+                    {Icon.details}
+                  </button>
+                </div>
               </div>
-              <div className="filters">
-                <button className={`round-btn details${panelOpen ? " on" : ""}`} onClick={() => setPanelOpen((v) => !v)} aria-label={panelOpen ? "Hide details" : "Show details"} aria-pressed={panelOpen} data-tip={panelOpen ? "Hide details" : "Show details"} data-kbd="⌘I">
-                  {Icon.details}
-                </button>
-              </div>
+              {open.length > 0 && (
+                <div className="mbd-note bad" role="status">
+                  {redDot}
+                  <span>{plural(open.length, "sales day")} {open.length === 1 ? "doesn’t match this payout and needs" : "don’t match this payout and need"} a reason</span>
+                  {!sel && <button className="btn sm" onClick={() => showDay(open[0].id)}>Review {plural(open.length, "day")}</button>}
+                </div>
+              )}
             </div>
-            <div className="jd-grid smd thead">
-              <div className="th first tall">Day</div>
-              <div className="th tall">Sales journal</div>
-              <div className="th span grp" style={{ gridColumn: "span 2" }}>Orders</div>
-              <div className="th span grp" style={{ gridColumn: "span 2" }}>Amount</div>
-              <div className="th r tall grp th-tip">Difference<Tip k="difference" /></div>
-              <div className="th tall last c th-tip">Match<Tip k="dayMatch" /></div>
-              <div className="th r grp">Daily sales</div>
-              <div className="th r">In payout</div>
-              <div className="th r grp">Daily sales</div>
-              <div className="th r">In payout</div>
+            <div className="jd-grid thead" style={grid}>
+              <div className="th first">Sales day</div>
+              {!focused && <div className="th">Journal</div>}
+              <div className="th r">Daily sales</div>
+              {cols.map((m) => (
+                <div key={m.payout.id} className={`th r grp${dim(m) || " mbd-here"}`}>
+                  <button className="mbd-head" disabled={m === cur} onClick={(e) => onOpenMatch(m.payout.id, e.metaKey || e.ctrlKey)} title={`${m.payout.arrived ? "Reached the bank" : "Expected"} ${payoutDate(m.payout)} · ${m.payout.id}`}>
+                    {m.payout.arrived ? "Payout" : "Due"} · {payoutDate(m.payout)}
+                  </button>
+                </div>
+              ))}
+              {!focused && <div className="th r grp">Difference</div>}
+              <div className="th grp last th-tip">Result<Tip k="dayResult" /></div>
             </div>
           </div>
 
-          {m.days.map((d) => {
-            const diff = d.amountB === null ? null : Math.round((d.amountA - d.amountB) * 100) / 100;
-            const off = d.ordersB !== null && (d.ordersB !== d.ordersA || diff !== 0);
+          {rows.length === 0 && <div className="empty">No sales days this week.</div>}
+          {rows.map((r) => {
+            const mismatch = r.tone === "bad" || r.tone === "warn";
+            const mine = r.match === cur;
+            const act = mine ? (mismatch ? () => showDay(r.id) : undefined) : r.match ? () => onOpenMatch(r.match!.payout.id) : undefined;
             return (
-              <div key={d.id} className={`jd-grid smd jd-row${off ? " attn" : ""}`}>
-                <div className="td first">{d.label}</div>
-                <div className={`td${d.posted ? " muted" : " faint"}`}><span className="mono-ish">{d.journal}</span></div>
-                <div className="td r mono grp">{int(d.ordersA)}</div>
-                <div className={`td r mono${d.ordersB === null ? " faint" : d.ordersB !== d.ordersA ? " amber" : ""}`}>{d.ordersB === null ? "—" : int(d.ordersB)}</div>
-                <div className="td r net grp">{money(d.amountA)}</div>
-                <div className={`td r net${d.amountB === null ? " faint" : diff ? " amber" : ""}`}>{d.amountB === null ? "—" : money(d.amountB)}</div>
-                <div className={`td r net grp${diff ? " amber" : " faint"}`}>{diff === null ? "—" : money(diff)}</div>
-                <div className="td last c">{off ? warn : diff === 0 && d.posted ? ok : wait}</div>
+              <div key={r.id} className={`jd-grid jd-row${act ? " po-row" : ""}${sel?.id === r.id ? " mbd-sel" : ""}`} style={grid} onClick={act}
+                {...(r.match && !mine ? { "data-route": `sm:${r.match.payout.id}`, "data-route-label": `${r.match.payout.id} · Matching` } : {})}>
+                <div className="td first">{r.label}</div>
+                {!focused && <div className={`td${r.day?.posted ? " muted" : " faint"}`}>{r.journal}</div>}
+                <div className={`td r net${r.daily === null ? " faint" : ""}`}>{r.daily === null ? "—" : money(r.daily)}</div>
+                {cols.map((m) => (
+                  <div key={m.payout.id} className={`td r net grp${r.match === m ? ` mbd-cell ${r.tone}` : ""}${dim(m)}`}>
+                    {r.match === m && (r.day!.amountB === null ? "Due" : money(r.day!.amountB))}
+                  </div>
+                ))}
+                {!focused && <div className={`td r net grp${r.diff === null || r.diff === 0 ? " faint" : ` mbd-${r.tone}`}`}>{r.diff === null ? "—" : money(r.diff)}</div>}
+                <div className="td grp last">
+                  {mismatch && mine
+                    ? <button className={`po-st mbd-${r.tone}`} aria-expanded={sel?.id === r.id} onClick={(e) => { e.stopPropagation(); showDay(r.id); }}>{toneIco[r.tone]}{r.result}</button>
+                    : <span className={`po-st ${mismatch ? `mbd-${r.tone}` : r.tone === "ok" ? "ok" : "muted"}${mine ? "" : " mbd-other"}`}>{toneIco[r.tone]}{r.result}</span>}
+                </div>
               </div>
             );
           })}
 
-          <div className="jd-grid smd jd-total">
-            <div className="td first bold" style={{ gridColumn: "span 2" }}>Total · {p.id} pays {m.days.length} sales {m.days.length === 1 ? "day" : "days"}</div>
-            <div className="td r mono bold grp">{int(tot("ordersA"))}</div>
-            <div className={`td r mono bold${arrived && tot("ordersB") !== tot("ordersA") ? " amber" : ""}`}>{arrived ? int(tot("ordersB")) : "—"}</div>
-            <div className="td r net bold grp">{money(tot("amountA"))}</div>
-            <div className={`td r net bold${m.diff ? " amber" : ""}`}>{arrived ? money(tot("amountB")) : "—"}</div>
-            <div className={`td r net bold grp${m.diff ? " amber" : ""}`}>{arrived ? money(m.diff) : "—"}</div>
-            <div className="td last c">{m.exceptions.length ? warn : final ? ok : wait}</div>
-          </div>
-          <div className="sm-note">{note}</div>
+          {rows.length > 0 && (
+            <>
+              <Foot label="Total" strong grid={grid} lead={lead} narrow={focused} daily={money(sum(rows.map((r) => r.daily ?? 0)))} cols={cols}
+                cell={(m) => { const c = cells(m); return <span className="mbd-num">{c.length ? money(sum(c.map((r) => r.day!.amountB!))) : "—"}</span>; }}
+                diff={money(sum(rows.map((r) => r.diff ?? 0)))} />
+              <Foot label="Expected" grid={grid} lead={lead} narrow={focused} cols={cols}
+                cell={(m) => { const c = cells(m); return <span className="mbd-num">{c.length ? money(sum(c.map((r) => r.day!.amountA))) : "—"}</span>; }} />
+              <Foot label="Sales days" grid={grid} lead={lead} narrow={focused} cols={cols}
+                cell={(m) => { const n = rows.filter((r) => r.match === m).length; return n === m.days.length ? plural(n, "day") : `${n} of ${m.days.length} days`; }} />
+              <Foot label="Match" grid={grid} lead={lead} narrow={focused} cols={cols}
+                cell={(m) => { const [t, l] = payoutState(m, rows.filter((r) => r.match === m)); return <span className={t === "ok" ? "mbd-ok" : t === "wait" ? "" : `mbd-${t}`}>{l}</span>; }} />
+              <Foot label="Payout ID" grid={grid} lead={lead} narrow={focused} cols={cols}
+                cell={(m) => <button className="jd-link-btn" onClick={(e) => (m === cur ? onOpenPayout() : onOpenMatch(m.payout.id, e.metaKey || e.ctrlKey))}>{m.payout.id}</button>} />
+            </>
+          )}
+          {!sel && <div className="sm-note">{matchNote(cur, j)}</div>}
         </div>
       </div>
 
-      <aside className={`jd-panel${panelOpen ? " open" : ""}`} style={{ top: panelTop }} aria-hidden={!panelOpen} aria-label="Details">
-        <ExceptionsCard
-          items={exceptions.map((x) => {
-            const hit = m.exceptions.filter((e) => e.type === x.key);
-            return {
-              key: x.key,
-              label: EXC_LABEL[x.key],
-              days: hit.length,
-              amount: hit.reduce((s2, h) => s2 + Math.abs(h.amount), 0),
-              hint: `Usually: ${x.cause.charAt(0).toLowerCase()}${x.cause.slice(1)}. ${x.fix}.`,
-              cases: hit.map((e, n) => ({ key: `${x.key}${n}`, title: e.title, amount: e.amount, detail: e.detail, next: e.next })),
-            };
-          })}
-          cta={(() => {
-            const e = m.exceptions[0];
-            if (!e) return undefined;
-            if (e.link) return { label: `Open ${e.link}`, onClick: () => onOpenMatch(e.link!) };
-            const key = resKey(p.id, e.day);
-            return resolutions[key]?.kind === "reason"
-              ? { label: "Matched with a reason", onClick: () => {}, done: true }
-              : { label: "Match with a reason", onClick: () => resolve(key, { kind: "reason", reason: "Reviewed" }) };
-          })()}
-        />
-        <div className="jd-card">
-          <button className="jd-card-head" onClick={() => setCards((c) => ({ ...c, steps: !c.steps }))} aria-expanded={cards.steps}>
-            <span className="jd-card-title">Steps<span className={`jd-card-caret${cards.steps ? "" : " closed"}`}>{Icon.caretTri}</span></span>
-            <span className="jd-card-link" style={{ pointerEvents: "none" }}>{doneCount} of 5 done</span>
-          </button>
-          {cards.steps && (
-            <ol className="pd-steps">
-              {steps.map((s, i) => (
-                <li key={i} className={`pd-step ${s.s}`}>
-                  <span className="pd-step-ico"><StepIcon s={s.s} /></span>
-                  <div>
-                    <div className="pd-step-title">{s.title}{i === 3 && <span className="pd-here">This page</span>}</div>
-                    <div className="pd-step-sub">{s.sub}</div>
-                    {s.action && <div className="pd-step-act">{s.action}</div>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        <div className="jd-card">
-          <button className="jd-card-head" onClick={() => setCards((c) => ({ ...c, props: !c.props }))} aria-expanded={cards.props}>
-            <span className="jd-card-title">Properties<span className={`jd-card-caret${cards.props ? "" : " closed"}`}>{Icon.caretTri}</span></span>
-          </button>
-          {cards.props && (
-            <dl className="po-props">
-              <div className="po-prop"><dt>Status</dt><dd><MatchCell m={m} /></dd></div>
-              <div className="po-prop"><dt>Payout</dt><dd><button className="jd-link-btn" onClick={onOpenPayout}>{p.id}</button> · {short}</dd></div>
-              <div className="po-prop"><dt>Sales days</dt><dd>{m.days.length} · {p.period}</dd></div>
-              <div className="po-prop"><dt>Daily sales</dt><dd className="mono">{money(tot("amountA"))}</dd></div>
-              <div className="po-prop"><dt>Payout sales</dt><dd className="mono">{m.sales === null ? "—" : money(m.sales)}</dd></div>
-              <div className="po-prop"><dt>Difference</dt><dd className={`mono${m.diff ? " warn" : arrived ? " okc" : ""}`}>{arrived ? money(m.diff) : "—"}</dd></div>
-            </dl>
-          )}
-        </div>
-
+      <aside className={`jd-panel${focused ? " open" : ""}`} style={{ top: panelTop }} aria-hidden={!focused} aria-label={sel ? "Mismatch details" : "Details"}>
+        {sel && <DayPanel key={`${sel.match!.payout.id}${sel.id}`} r={sel} onClose={() => setPanel(null)} onOpenMatch={onOpenMatch} onOpenDailySales={onOpenDailySales} />}
+        {panel === "details" && <MatchCards m={cur} j={j} onOpenJournal={onOpenJournal} onOpenPayout={onOpenPayout} />}
       </aside>
     </main>
+  );
+}
+
+const Chevron = ({ left }: { left?: boolean }) => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={left ? "M8.5 3.5L5 7l3.5 3.5" : "M5.5 3.5L9 7l-3.5 3.5"} /></svg>
+);
+
+function Foot({ label, strong, grid, lead, narrow, daily, cols, cell, diff }: {
+  label: string; strong?: boolean; grid: React.CSSProperties; lead: number; narrow: boolean; daily?: string; cols: Match[]; cell: (m: Match) => React.ReactNode; diff?: string;
+}) {
+  return (
+    <div className={`jd-grid mbd-foot${strong ? " strong" : ""}`} style={grid}>
+      <div className="td first" style={{ gridColumn: `span ${lead - 1}` }}>{label}</div>
+      <div className="td r net">{daily}</div>
+      {cols.map((m) => <div key={m.payout.id} className="td r grp">{cell(m)}</div>)}
+      {!narrow && <div className="td r net grp">{diff}</div>}
+      <div className="td grp last" />
+    </div>
+  );
+}
+
+function DayPanel({ r, onClose, onOpenMatch, onOpenDailySales }: { r: Row; onClose: () => void; onOpenMatch: (id: string) => void; onOpenDailySales: (dayId?: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const d = r.day!, p = r.match!.payout, exc = r.exc;
+  const key = resKey(p.id, r.id);
+  const dOrders = d.ordersA - d.ordersB!;
+  const same = exc?.type === "count" ? d.ordersA - 2 : Math.min(d.ordersA, d.ordersB!);
+  const dayId = r.id.toLowerCase();
+  const hasJournal = days.some((x) => x.id === dayId);
+  const canSave = !!reason && (reason !== "Other" || note.trim() !== "");
+  const withReason = (primary?: boolean) => <button className={`btn${primary ? " primary" : ""}`} onClick={() => setAsking(true)}>Match with a reason</button>;
+
+  return (
+    <>
+      <div className="jd-card">
+        <div className="jd-card-head mbd-card-head">
+          <span className="jd-card-title">{r.label}</span>
+          <span className={`mbd-${r.tone}`}>{r.result}</span>
+          <button className="mbd-x" onClick={onClose} aria-label="Close details"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg></button>
+        </div>
+        <table className="mbd-cmp">
+          <thead><tr><th /><th scope="col">Orders</th><th scope="col">Amount</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Daily sales</th><td>{d.ordersA.toLocaleString("en-US")}</td><td>{money(d.amountA)}</td></tr>
+            <tr><th scope="row">{payoutDate(p)} payout</th><td>{d.ordersB!.toLocaleString("en-US")}</td><td>{money(d.amountB!)}</td></tr>
+            <tr className={`mbd-${r.tone}`}><th scope="row">Difference</th><td>{dOrders < 0 ? `−${-dOrders}` : dOrders}</td><td>{money(r.diff!)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="jd-card">
+        <div className="jd-card-head mbd-card-head"><span className="jd-card-title">What we found</span></div>
+        <ul className="mbd-found">
+          <li>{mIco.matched}<div><b>{plural(same, "order")} {same === 1 ? "matches" : "match"}</b><span>Same orders and amounts on both sides</span></div></li>
+          {exc && <li className={`mbd-${r.tone}`}>{toneIco[r.tone]}<div><b>{exc.title.replace(/^\w+ \d+ · o/, "O")}</b><span>{exc.detail} {!r.res && exc.next}</span></div></li>}
+        </ul>
+      </div>
+
+      <div className="jd-card">
+        <div className="jd-card-head mbd-card-head"><span className="jd-card-title">{r.res ? "What you decided" : asking ? "Why is this OK?" : "What you can do"}</span></div>
+        {r.res ? (
+          <div className="mbd-acts">
+            <p>{r.res.kind === "open" ? "Kept open. It stays here until a later payout pays it." : <><b>{r.res.reason}</b>{r.res.note && <><br />{r.res.note}</>}</>}</p>
+            <button className="btn" onClick={() => { setAsking(false); resolve(key, null); }}>Undo</button>
+          </div>
+        ) : asking ? (
+          <form className="mbd-acts" onSubmit={(e) => { e.preventDefault(); if (canSave) resolve(key, { kind: "reason", reason: reason!, note: note.trim() || undefined }); }}>
+            {REASONS.map((x) => (
+              <label key={x} className="mbd-reason"><input type="radio" name="reason" checked={reason === x} onChange={() => setReason(x)} />{x}</label>
+            ))}
+            <input className="mbd-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={reason === "Other" ? "Say what happened" : "Add a note (optional)"} aria-label="Note" />
+            <button type="submit" className="btn primary" disabled={!canSave}>Save reason</button>
+            <button type="button" className="btn" onClick={() => setAsking(false)}>Cancel</button>
+          </form>
+        ) : (
+          <div className="mbd-acts">
+            {exc?.link ? <button className="btn primary" onClick={() => onOpenMatch(exc.link!)}>Open {exc.link}{Icon.linkArrow}</button>
+              : exc?.type === "short" ? <><button className="btn primary" onClick={() => resolve(key, { kind: "open" })}>Keep open for the next payout</button>{withReason()}</>
+                : exc?.type === "over" ? <><button className="btn primary" onClick={() => onOpenDailySales(hasJournal ? dayId : undefined)}>{hasJournal ? `Open ${r.id.replace("-", " ")} sales journal` : "Open Daily sales"}</button>{withReason()}</>
+                  : withReason(true)}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

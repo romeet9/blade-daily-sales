@@ -11,7 +11,7 @@ import { AllPayouts } from "./AllPayouts";
 import { PayoutDetail } from "./PayoutDetail";
 import { Posting } from "./Posting";
 import { PayoutJournal } from "./PayoutJournal";
-import { Matching } from "./Matching";
+import { SalesMatch } from "./SalesMatch";
 import { SalesMatchDetail } from "./SalesMatchDetail";
 import { BankRec } from "./BankRec";
 import { BankLinePage } from "./BankLinePage";
@@ -358,14 +358,14 @@ export default function Page() {
               ) : t.page === "posting" ? (
                 <Posting active={t.id === activeId} onOpen={(pid, nt) => go(`pj:${pid}`, nt)} {...common} />
               ) : t.page === "sales-match" ? (
-                <Matching active={t.id === activeId} onOpen={(pid, nt) => go(`sm:${pid}`, nt)} onOpenJournal={(d) => go(d ? `journal:${d}` : "daily-sales")} {...common} />
+                <SalesMatch active={t.id === activeId} onOpen={(pid, nt) => go(`sm:${pid}`, nt)} {...common} />
               ) : t.page === "bank-rec" ? (
                 <BankRec active={t.id === activeId && !settingsOpen} onOpen={(r, nt) => go(r, nt)} {...common} />
               ) : isBank(t.page) ? (
                 <BankLinePage id={t.page.slice(5)} active={t.id === activeId && !settingsOpen} onOpen={(r, nt) => go(r, nt)} {...common} />
               ) : isSM(t.page) ? (
-                <SalesMatchDetail id={t.page.slice(3)} active={t.id === activeId} onBack={() => go("sales-match")} onOpenDailySales={() => go("daily-sales")}
-                  onOpenJournal={() => go(`pj:${(t.page as string).slice(3)}`)} onOpenPayout={() => go(`payout:${(t.page as string).slice(3)}`)} onOpenMatch={(mid) => go(`sm:${mid}`)} {...common} />
+                <SalesMatchDetail key={t.page} id={t.page.slice(3)} active={t.id === activeId} onBack={() => go("sales-match")} onOpenDailySales={(d) => go(d ? `journal:${d}` : "daily-sales")}
+                  onOpenJournal={() => go(`pj:${(t.page as string).slice(3)}`)} onOpenPayout={() => go(`payout:${(t.page as string).slice(3)}`)} onOpenMatch={(mid, nt) => go(`sm:${mid}`, nt)} {...common} />
               ) : isPJ(t.page) ? (
                 <PayoutJournal id={t.page.slice(3)} active={t.id === activeId} onBack={() => go("posting")} onOpenPayout={() => go(`payout:${(t.page as string).slice(3)}`)} {...common} />
               ) : isPayout(t.page) ? (
