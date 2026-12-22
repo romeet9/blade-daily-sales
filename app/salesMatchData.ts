@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { days } from "./data";
 import { payouts, type Payout } from "./payouts";
 import { payoutDetail } from "./payoutLines";
@@ -40,6 +41,8 @@ export const EXC_LABEL: Record<ExcType, string> = {
 /* Known mismatches between a payout and Daily sales, by payout. orders/amount are payout − Daily sales. */
 const EXCEPTIONS: Record<string, Exc[]> = {
   "SP-776": [{ type: "short", day: "Dec-1", orders: -1, amount: -64, title: "Dec 1 · order #50417 captured late", detail: "The order was captured after the Dec 1 cutoff, so this payout is 64.00 short.", next: "It was paid in SP-782 (Dec 5). This clears when SP-782 is matched.", link: "SP-782" }],
+  "SP-774": [{ type: "short", day: "Nov-30", orders: -1, amount: -120, title: "Nov 30 · order #50188 was not paid", detail: "The order is in Daily sales but not in this payout or any later one, so this payout is 120.00 short.", next: "Keep it open for the next payout, or match with a reason." }],
+  "SP-773": [{ type: "over", day: "Nov-29", orders: 1, amount: 45, title: "Nov 29 · order #50032 is not in Daily sales", detail: "The order was added after the Nov 29 journal was posted, so this payout is 45.00 over.", next: "Update the day's sales journal, or match with a reason." }],
   "ST-5512": [{ type: "count", day: "Dec-1", orders: -1, amount: 0, title: "Dec 1 · orders #8812 and #8813 combined", detail: "Both orders were charged as one payment, so the payout has 1 order fewer for the same amount.", next: "Review it and match with a reason." }],
 };
 
@@ -48,6 +51,10 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // Dec 1, 2026 is a Tuesday.
 const weekday = (mon: string, d: number) => WD[(((mon === "Dec" ? d - 1 : mon === "Nov" ? d - 31 : d - 61) % 7) + 7 + 2) % 7];
 const ord = (mon: string, d: number) => (mon === "Dec" ? d : mon === "Nov" ? d - 30 : d - 61); // Dec 1 = 1
+/** The reverse of ord: 1 → ["Dec", 1], 0 → ["Nov", 30]. */
+export const dayAt = (o: number): [string, number] => (o >= 1 ? ["Dec", o] : o >= -29 ? ["Nov", o + 30] : ["Oct", o + 61]);
+export const ordOf = (id: string) => { const [mon, n] = id.split("-"); return ord(mon, Number(n)); };
+export const dayLabel = (o: number) => { const [mon, n] = dayAt(o); return `${weekday(mon, n)} · ${mon} ${n}`; };
 const je = (o: number) => `JE-${2230 + 4 * (o - 2)}`;
 const next = (mon: string, d: number) => (d === MONTH_DAYS[mon] ? `${mon === "Oct" ? "Nov" : "Dec"} 1` : `${mon} ${d + 1}`);
 
@@ -84,29 +91,37 @@ export function matchOf(p: Payout, st?: Parameters<typeof journalOf>[1]): Match 
 
   // Per-day Daily sales figures where the day is on Daily sales; otherwise spread the payout over its days.
   const weights = span.map(([, n]) => 0.8 + ((n * 37) % 11) / 20);
-  const spreadAmt = share(sales ?? p.net / 0.9688, weights);
-  const spreadOrd = share(p.lines, weights).map(Math.round);
-  spreadOrd[spreadOrd.length - 1] += p.lines - spreadOrd.reduce((a, b) => a + b, 0);
-
   const exc = EXCEPTIONS[p.id] ?? [];
-  // Use Daily sales figures only when every day of the period is on Daily sales.
   const lineOf = (mon: string, n: number) => days.find((x) => x.id === `${mon.toLowerCase()}-${n}`)?.lines.find((l) => l.processor === p.processor);
-  const useDaily = span.every(([mon, n]) => lineOf(mon, n)?.net);
+  // Days on Daily sales use its figures; the rest of the payout is spread over the days that aren't.
+  const known = span.map(([mon, n]) => { const l = lineOf(mon, n); return l?.net && l.orders ? { net: Number(l.net.replace(/,/g, "")), orders: Number(l.orders) } : null; });
+  const free = known.flatMap((k, i) => (k ? [] : [i]));
+  const spreadAmt: number[] = [], spreadOrd: number[] = [];
+  if (free.length) {
+    const left = (total: number, k: "net" | "orders") => Math.round((total - known.reduce((t, x) => t + (x?.[k] ?? 0), 0)) * 100) / 100;
+    const w = free.map((i) => weights[i]);
+    const amt = share(left(sales ?? p.net / 0.9688, "net"), w);
+    const orders = left(p.lines, "orders");
+    const ordN = share(orders, w).map(Math.round);
+    ordN[ordN.length - 1] += orders - ordN.reduce((a, b) => a + b, 0);
+    free.forEach((i, n) => { spreadAmt[i] = amt[n]; spreadOrd[i] = ordN[n]; });
+  }
   const sdays: SDay[] = span.map(([mon, n], i) => {
     const day = days.find((x) => x.id === `${mon.toLowerCase()}-${n}`);
-    const line = useDaily ? lineOf(mon, n) : undefined;
     const posted = day ? day.state === "posted" || day.state === "reconciled" : true;
-    const ordersA = line?.orders ? Number(line.orders) : spreadOrd[i];
-    const amountA = line?.net ? Number(line.net.replace(/,/g, "")) : spreadAmt[i];
+    // Without Daily sales figures the day is worked back from the payout, so add back what the payout got wrong.
+    const e = exc.find((x) => x.day === `${mon}-${n}`);
+    const ordersA = known[i] ? known[i].orders : spreadOrd[i] - (e?.orders ?? 0);
+    const amountA = known[i] ? known[i].net : Math.round((spreadAmt[i] - (e?.amount ?? 0)) * 100) / 100;
     return {
       id: `${mon}-${n}`,
       label: `${weekday(mon, n)} · ${mon} ${n}`,
       journal: posted ? `${je(ord(mon, n))} · posted ${next(mon, n)}` : day?.state === "not-built" ? "Not built" : "Draft · not posted",
       posted,
       ordersA,
-      ordersB: arrived ? ordersA + (exc.find((e) => e.day === `${mon}-${n}`)?.orders ?? 0) : null,
+      ordersB: arrived ? ordersA + (e?.orders ?? 0) : null,
       amountA,
-      amountB: arrived ? Math.round((amountA + (exc.find((e) => e.day === `${mon}-${n}`)?.amount ?? 0)) * 100) / 100 : null,
+      amountB: arrived ? Math.round((amountA + (e?.amount ?? 0)) * 100) / 100 : null,
     };
   });
 
@@ -130,3 +145,17 @@ export const M_LABEL: Record<MStatus, string> = {
   unposted: "Payout not posted",
   matched: "Matched",
 };
+
+/* ---------- what the user decided about a mismatch, shared by every Matching page ---------- */
+export type Resolution = { kind: "reason"; reason: string; note?: string } | { kind: "open" };
+let resolutions: Record<string, Resolution> = {};
+const subs = new Set<() => void>();
+const subscribe = (f: () => void) => (subs.add(f), () => { subs.delete(f); });
+export const useResolutions = () => useSyncExternalStore(subscribe, () => resolutions, () => resolutions);
+export const resKey = (payoutId: string, day: string) => `${payoutId}:${day}`;
+export function resolve(key: string, r: Resolution | null) {
+  const next = { ...resolutions };
+  if (r) next[key] = r; else delete next[key];
+  resolutions = next;
+  subs.forEach((f) => f());
+}

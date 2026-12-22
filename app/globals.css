@@ -2689,3 +2689,58 @@ button.bv-col:hover { background: #f3f3f4; }
 .sn-nest .nav-item { padding-left: 8px; }
 .sn-l3-body::before { left: 16px; }
 .sn-nest .nav-item.sub.sn-tree { margin-left: 23px; padding-left: 5px; }
+
+/* ---------- Matching by day (MatchByDay.tsx): sales days × payouts ---------- */
+:root { --bad: #9f0712; --bad-bg: #fef2f2; --warn-bg: #fffbeb; --ok-bg: #f0fdf4; }
+.mbd-bad { color: var(--bad) !important; } .mbd-warn { color: var(--amber) !important; } .mbd-ok { color: var(--green); }
+.mbd-week { display: flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 13px; white-space: nowrap; }
+.mbd-week span { min-width: 112px; text-align: center; font-weight: 500; }
+.mbd-week .round-btn:disabled { opacity: .4; cursor: default; }
+.mbd-note { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px 0 var(--edge); border-top: 1px solid var(--struct-line); background: var(--ok-bg); color: var(--green); }
+.mbd-note.bad { background: var(--bad-bg); color: var(--bad); }
+.mbd-note .btn { margin-left: auto; }
+.mbd-note svg { flex-shrink: 0; }
+.mbd-head { font-weight: 500; white-space: nowrap; }
+.mbd-head:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mbd .jd-grid .td { white-space: nowrap; min-width: 0; }
+.mbd-cell.ok { background: var(--ok-bg); }
+.mbd-cell.bad { background: var(--bad-bg); color: var(--bad); }
+.mbd-cell.warn { background: var(--warn-bg); color: var(--amber); }
+.mbd-cell.wait { background: #f1f1f2; color: var(--text-2); }
+.mbd-sel, .mbd-sel:hover { background: #f0f0f1; }
+.mbd-sel .td.first { font-weight: 600; }
+/* The result stays in view when a wide week scrolls sideways. */
+.mbd .jd-grid > .last { position: sticky; right: 0; background: var(--panel); }
+.mbd .jd-grid.thead > .last, .mbd .jd-row:hover > .last, .mbd .mbd-foot.strong > .last { background: #f3f3f4; }
+.mbd .mbd-sel > .last, .mbd .mbd-sel:hover > .last { background: #f0f0f1; }
+.mbd-foot .td { height: 36px; color: var(--text-2); }
+.mbd-num { font-family: var(--mono); font-size: 13px; }
+.mbd-foot.strong { background: #f3f3f4; border-bottom: 1px solid var(--struct-line); }
+.mbd-foot.strong .td { height: 40px; font-weight: 600; color: var(--text-1); }
+.mbd-card-head { cursor: default; gap: 8px; font-size: 13px; }
+.mbd-card-head .jd-card-title { margin-right: auto; }
+.mbd-x { display: grid; place-items: center; width: 24px; height: 24px; margin-right: -6px; border-radius: 6px; color: var(--text-2); }
+.mbd-x:hover { background: #f0f0f1; color: var(--text-1); }
+.mbd-cmp { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.mbd-cmp th, .mbd-cmp td { height: 28px; text-align: right; font-weight: 400; }
+.mbd-cmp th { color: var(--text-2); } .mbd-cmp th[scope="row"] { text-align: left; }
+.mbd-cmp td { font-family: var(--mono); font-weight: 500; }
+.mbd-found { list-style: none; display: flex; flex-direction: column; gap: 12px; padding-bottom: 13px; }
+.mbd-found li { display: flex; gap: 8px; } .mbd-found svg { flex-shrink: 0; margin-top: 3px; }
+.mbd-found b { display: block; font-weight: 500; color: var(--text-1); }
+.mbd-found span { display: block; font-size: 12px; line-height: 18px; color: var(--text-2); }
+.mbd-acts { display: flex; flex-direction: column; gap: 8px; padding-bottom: 13px; }
+.mbd-acts .btn { justify-content: center; }
+.mbd-reason { display: flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+.mbd-reason input { accent-color: var(--blade-ink); }
+.mbd-input { height: 32px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 7px; background: #fff; font: inherit; color: var(--text-1); }
+.mbd-main { overflow: clip; min-width: 0; } /* focusing something off to the side must not shift the whole page */
+.mbd .sheet { width: max-content; min-width: 100%; }
+.mbd .jd-grid { min-width: 0; }
+.mbd-bar { position: sticky; left: 0; }
+.mbd-bar .toolbar { min-width: 0; flex-wrap: wrap; row-gap: 8px; }
+.mbd-bar .toolbar .vtabs { flex-shrink: 0; }
+@container pane (max-width: 900px) { /* no room beside the table: the panel floats over it */
+  .content.jd.mbd.with-panel .jd-grid { margin-right: 0; }
+  .mbd-main .jd-panel { max-width: calc(100% - 16px); }
+}

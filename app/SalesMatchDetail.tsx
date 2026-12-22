@@ -9,7 +9,7 @@ import { StepIcon, type StepState } from "./PayoutDetail";
 import { MatchCell } from "./SalesMatch";
 import { ExceptionsCard } from "./cards";
 import { journalById, usePosting } from "./payoutJournals";
-import { EXC_LABEL, matchById, type ExcType } from "./salesMatchData";
+import { EXC_LABEL, matchById, resKey, resolve, useResolutions, type ExcType } from "./salesMatchData";
 
 const money = (v: number) => (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const int = (v: number) => v.toLocaleString("en-US");
@@ -21,6 +21,7 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
   id: string; active: boolean; onBack: () => void; onOpenDailySales: () => void; onOpenJournal: () => void; onOpenPayout: () => void; onOpenMatch: (id: string) => void; sidebarHidden: boolean; toggleSidebar: () => void;
 }) {
   const st = usePosting();
+  const resolutions = useResolutions();
   const m = matchById(id, st);
   const j = journalById(id, st);
   const [starred, setStarred] = useState(false);
@@ -82,7 +83,6 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
   ];
   const doneCount = steps.filter((s) => s.s === "done" || s.s === "current").length;
 
-  const [reasoned, setReasoned] = useState(false);
   const exceptions = [
     { key: "short" as ExcType, cause: "Late capture or held payment", fix: "Ronin looks for it in the next payout" },
     { key: "over" as ExcType, cause: "Sale added after the day's journal posted", fix: "Update the day's sales journal" },
@@ -185,9 +185,10 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
             const e = m.exceptions[0];
             if (!e) return undefined;
             if (e.link) return { label: `Open ${e.link}`, onClick: () => onOpenMatch(e.link!) };
-            return reasoned
+            const key = resKey(p.id, e.day);
+            return resolutions[key]?.kind === "reason"
               ? { label: "Matched with a reason", onClick: () => {}, done: true }
-              : { label: "Match with a reason", onClick: () => setReasoned(true) };
+              : { label: "Match with a reason", onClick: () => resolve(key, { kind: "reason", reason: "Reviewed" }) };
           })()}
         />
         <div className="jd-card">

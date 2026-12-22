@@ -11,7 +11,7 @@ import { AllPayouts } from "./AllPayouts";
 import { PayoutDetail } from "./PayoutDetail";
 import { Posting } from "./Posting";
 import { PayoutJournal } from "./PayoutJournal";
-import { SalesMatch } from "./SalesMatch";
+import { Matching } from "./Matching";
 import { SalesMatchDetail } from "./SalesMatchDetail";
 import { BankRec } from "./BankRec";
 import { BankLinePage } from "./BankLinePage";
@@ -358,7 +358,7 @@ export default function Page() {
               ) : t.page === "posting" ? (
                 <Posting active={t.id === activeId} onOpen={(pid, nt) => go(`pj:${pid}`, nt)} {...common} />
               ) : t.page === "sales-match" ? (
-                <SalesMatch active={t.id === activeId} onOpen={(pid, nt) => go(`sm:${pid}`, nt)} {...common} />
+                <Matching active={t.id === activeId} onOpen={(pid, nt) => go(`sm:${pid}`, nt)} onOpenJournal={(d) => go(d ? `journal:${d}` : "daily-sales")} {...common} />
               ) : t.page === "bank-rec" ? (
                 <BankRec active={t.id === activeId && !settingsOpen} onOpen={(r, nt) => go(r, nt)} {...common} />
               ) : isBank(t.page) ? (

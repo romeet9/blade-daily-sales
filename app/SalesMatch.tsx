@@ -45,7 +45,7 @@ const FIELDS: Field[] = [
   { key: "diff", label: "Difference", plural: "states", unit: "row", icon: mIco.blocked, options: [{ key: "yes", label: "Has a difference", icon: mIco.blocked }, { key: "no", label: "Ties exactly", icon: mIco.matched }] },
 ];
 
-export function SalesMatch({ active, sidebarHidden, toggleSidebar, onOpen }: { active: boolean; sidebarHidden: boolean; toggleSidebar: () => void; onOpen: (id: string, newTab: boolean) => void }) {
+export function SalesMatch({ active, sidebarHidden, toggleSidebar, onOpen, modeSwitch }: { active: boolean; sidebarHidden: boolean; toggleSidebar: () => void; onOpen: (id: string, newTab: boolean) => void; modeSwitch: React.ReactNode }) {
   const st = usePosting();
   const matches = useMemo(() => payouts.map((p) => matchOf(p, st)), [st]);
   const [tab, setTab] = useState<string>(ALL);
@@ -150,6 +150,7 @@ export function SalesMatch({ active, sidebarHidden, toggleSidebar, onOpen }: { a
                 ))}
               </div>
               <div className="filters">
+                {modeSwitch}
                 <AddFilterMenu open={menuOpen} setOpen={setMenuOpen} scope={[]} kit={kit} filters={filters} setValues={setValues}
                   anchor={
                     <button className={`round-btn${menuOpen || filtering ? " on" : ""}`} onClick={() => setMenuOpen(!menuOpen)} aria-label="Filter" aria-expanded={menuOpen} data-tip="Filter" data-kbd="F">

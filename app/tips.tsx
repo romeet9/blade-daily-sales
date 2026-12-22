@@ -113,6 +113,16 @@ const TIPS: Record<string, { title: string; intro: string; rows: TipRow[] }> = {
       { term: "Matched with a difference", text: "Posted, but at least one day doesn't tie. Open it to see why." },
     ],
   },
+  dayResult: {
+    title: "Result",
+    intro: "Whether the payout paid what Daily sales says was sold that day.",
+    rows: [
+      { term: "Green", text: "The day is inside this payout. Orders and amount agree." },
+      { term: "Red", text: "The payout paid less, paid more or has a different order count. It needs a reason." },
+      { term: "Amber", text: "There's a difference, but it's explained or you've dealt with it." },
+      { term: "Grey", text: "Not final yet: the sales journal is a draft, or the payout hasn't arrived." },
+    ],
+  },
   lineMatch: {
     title: "Match",
     intro: "Whether Ronin could trace this payout line to something it knows.",
