@@ -14,7 +14,7 @@ import { dayAt, dayLabel, matchOf, ordOf, resKey, resolve, useResolutions, type 
 
 /* One payout's match. Each row is a sales day, each column a payout, and the amount sits under the payout that paid it.
    This payout is highlighted; the other payouts of the week stay beside it, dimmed. Days that don't tie turn red until
-   they have a reason. While the side panel is open the table shows only this payout's days. */
+   they have a reason. The side panel sits beside the table; the table keeps all its rows and columns and scrolls. */
 
 const money = (v: number) => (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -28,7 +28,7 @@ const REASONS = ["Clears in a later payout", "Orders split or combined", "Fee or
 
 type Tone = "ok" | "bad" | "warn" | "wait";
 type Row = {
-  o: number; id: string; label: string; journal: string;
+  o: number; id: string; label: string;
   daily: number | null; match: Match | null; day: SDay | null; exc: Exc | null; res: Resolution | null;
   diff: number | null; tone: Tone; result: string;
 };
@@ -50,7 +50,6 @@ function rowsFor(week: number, processor: string, matches: Match[], resolutions:
     if (!day && !line) continue;
     const base = {
       o, id, label: dayLabel(o), match, day,
-      journal: day ? day.journal.split(" · ")[0] : listed!.chip.split(" · ")[1] ?? (listed!.state === "not-built" ? "Not built" : "Draft"),
     };
     const net = line?.net ? Number(line.net.replace(/,/g, "")) : null;
     const wait = (daily: number | null, result: string): Row => ({ ...base, daily, exc: null, res: null, diff: null, tone: "wait", result });
@@ -97,9 +96,10 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
   const [selId, setSelId] = useState<string | null>(null);
   const [starred, setStarred] = useState(false);
   const [panelTop, setPanelTop] = useState(96);
-  const [barW, setBarW] = useState<number>();
   const mainRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const hereRef = useRef<HTMLDivElement>(null);
 
   // This payout's own days, which can run over more than one week.
   const own: Row[] = [];
@@ -107,8 +107,8 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
   const off = own.filter((r) => r.tone === "bad" || r.tone === "warn");
   const open = off.filter(needsReason);
   const sel = panel === "day" ? off.find((r) => r.id === selId) ?? null : null;
-  const focused = panel === "details" || !!sel;
-  const rows = focused ? own : rowsFor(week, processor, matches, resolutions);
+  const panelOpen = panel === "details" || !!sel;
+  const rows = rowsFor(week, processor, matches, resolutions);
   const cols = [...new Map(rows.filter((r) => r.match).map((r) => [r.match!.payout.id, r.match!])).values()];
 
   // The first and last weeks that have anything to show for this processor.
@@ -129,24 +129,31 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
   useLayoutEffect(() => {
     const m = mainRef.current, b = barRef.current;
     if (!m || !b) return;
-    // The toolbar keeps the width of the view while a wide grid scrolls sideways under it.
-    const place = () => { setPanelTop(b.getBoundingClientRect().bottom - m.getBoundingClientRect().top - m.clientTop); setBarW(m.clientWidth); };
+    const place = () => setPanelTop(b.getBoundingClientRect().bottom - m.getBoundingClientRect().top - m.clientTop);
     place();
     const ro = new ResizeObserver(place);
     ro.observe(m); ro.observe(b);
     return () => ro.disconnect();
   }, [active, open.length]);
 
+  // When the week is wider than the view, scroll only as far as this payout's column needs to clear the pinned last one.
+  useLayoutEffect(() => {
+    const box = scrollRef.current, h = hereRef.current;
+    if (!active || !box || !h) return;
+    const last = h.parentElement!.lastElementChild as HTMLElement;
+    box.scrollLeft = h.offsetLeft + h.offsetWidth - (box.clientWidth - last.offsetWidth);
+  }, [active, panelOpen, week]);
+
   if (!cur || !j) return null;
   const p = cur.payout;
-  const showDay = (day: string) => { setPanel("day"); setSelId(day); };
+  const showDay = (day: string) => { setPanel("day"); setSelId(day); setWeek(weekOf(ordOf(day))); };
   const cells = (m: Match) => rows.filter((r) => r.match === m && r.day?.amountB != null);
-  const template = [
-    "calc(104px + var(--edge))", ...(focused ? [] : ["96px"]), "108px",
-    ...cols.map(() => "minmax(108px, 1fr)"), ...(focused ? [] : ["88px"]), "calc(172px + var(--edge))",
-  ].join(" ");
+  // Beside the panel the columns sit closer together, so a six-payout week still fits without scrolling.
+  const template = (panelOpen
+    ? ["calc(88px + var(--edge))", "94px", ...cols.map(() => "minmax(96px, 1fr)"), "76px", "168px"]
+    : ["calc(104px + var(--edge))", "108px", ...cols.map(() => "minmax(108px, 1fr)"), "88px", "calc(172px + var(--edge))"]
+  ).join(" ");
   const grid = { gridTemplateColumns: template };
-  const lead = focused ? 2 : 3; // columns before the first payout
   const ranged = rows.length === 1 ? rows[0].id.replace("-", " ") : rows.length ? `${rows[0].id.replace("-", " ")} – ${rows[rows.length - 1].id.replace("-", " ")}` : "No sales";
   const title = `${p.arrived ? "Payout" : "Due"} · ${payoutDate(p)}`;
   const dim = (m: Match) => (m === cur ? "" : " mbd-other");
@@ -173,47 +180,47 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
             : <button className="btn lg" disabled>{Icon.check}Match manually</button>}
       </Topbar>
 
-      <div className={`content jd mbd${focused ? " with-panel" : ""}`}>
+      <div ref={barRef} className="mbd-bar">
+        <div className="toolbar">
+          <div className="mbd-title">
+            <span className="mbd-pid">{p.id}</span>
+            <span>{plural(cur.days.length, "sales day")} · {p.period}</span>
+            <MatchCell m={cur} />
+          </div>
+          <div className="filters">
+            <div className="mbd-week">
+              <button className="round-btn" aria-label="Previous week" disabled={week <= minWeek} onClick={() => setWeek(week - 1)}><Chevron left /></button>
+              <span aria-live="polite">{ranged}</span>
+              <button className="round-btn" aria-label="Next week" disabled={week >= maxWeek} onClick={() => setWeek(week + 1)}><Chevron /></button>
+            </div>
+            <button className={`round-btn details${panel === "details" ? " on" : ""}`} onClick={() => setPanel(panel === "details" ? null : "details")} aria-label={panel === "details" ? "Hide details" : "Show details"} aria-pressed={panel === "details"} data-tip={panel === "details" ? "Hide details" : "Show details"} data-kbd="⌘I">
+              {Icon.details}
+            </button>
+          </div>
+        </div>
+        {open.length > 0 && (
+          <div className="mbd-note bad" role="status">
+            {redDot}
+            <span>{plural(open.length, "sales day")} {open.length === 1 ? "doesn’t match this payout and needs" : "don’t match this payout and need"} a reason</span>
+            {!sel && <button className="btn sm" onClick={() => showDay(open[0].id)}>Review {plural(open.length, "day")}</button>}
+          </div>
+        )}
+      </div>
+
+      <div ref={scrollRef} className={`content jd mbd${panelOpen ? " with-panel" : ""}`}>
         <div className="sheet">
           <div className="sheet-head">
-            <div ref={barRef} className="mbd-bar" style={{ width: barW }}>
-              <div className="toolbar">
-                <div className="mbd-title">
-                  <span className="mbd-pid">{p.id}</span>
-                  <span>{plural(cur.days.length, "sales day")} · {p.period}</span>
-                  <MatchCell m={cur} />
-                </div>
-                <div className="filters">
-                  <div className="mbd-week">
-                    {!focused && <button className="round-btn" aria-label="Previous week" disabled={week <= minWeek} onClick={() => setWeek(week - 1)}><Chevron left /></button>}
-                    <span aria-live="polite">{ranged}</span>
-                    {!focused && <button className="round-btn" aria-label="Next week" disabled={week >= maxWeek} onClick={() => setWeek(week + 1)}><Chevron /></button>}
-                  </div>
-                  <button className={`round-btn details${panel === "details" ? " on" : ""}`} onClick={() => setPanel(panel === "details" ? null : "details")} aria-label={panel === "details" ? "Hide details" : "Show details"} aria-pressed={panel === "details"} data-tip={panel === "details" ? "Hide details" : "Show details"} data-kbd="⌘I">
-                    {Icon.details}
-                  </button>
-                </div>
-              </div>
-              {open.length > 0 && (
-                <div className="mbd-note bad" role="status">
-                  {redDot}
-                  <span>{plural(open.length, "sales day")} {open.length === 1 ? "doesn’t match this payout and needs" : "don’t match this payout and need"} a reason</span>
-                  {!sel && <button className="btn sm" onClick={() => showDay(open[0].id)}>Review {plural(open.length, "day")}</button>}
-                </div>
-              )}
-            </div>
             <div className="jd-grid thead" style={grid}>
               <div className="th first">Sales day</div>
-              {!focused && <div className="th">Journal</div>}
               <div className="th r">Daily sales</div>
               {cols.map((m) => (
-                <div key={m.payout.id} className={`th r grp${dim(m) || " mbd-here"}`}>
+                <div key={m.payout.id} ref={m === cur ? hereRef : undefined} className={`th r grp${dim(m) || " mbd-here"}`}>
                   <button className="mbd-head" disabled={m === cur} onClick={(e) => onOpenMatch(m.payout.id, e.metaKey || e.ctrlKey)} title={`${m.payout.arrived ? "Reached the bank" : "Expected"} ${payoutDate(m.payout)} · ${m.payout.id}`}>
                     {m.payout.arrived ? "Payout" : "Due"} · {payoutDate(m.payout)}
                   </button>
                 </div>
               ))}
-              {!focused && <div className="th r grp">Difference</div>}
+              <div className="th r grp">Difference</div>
               <div className="th grp last th-tip">Result<Tip k="dayResult" /></div>
             </div>
           </div>
@@ -227,14 +234,13 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
               <div key={r.id} className={`jd-grid jd-row${act ? " po-row" : ""}${sel?.id === r.id ? " mbd-sel" : ""}`} style={grid} onClick={act}
                 {...(r.match && !mine ? { "data-route": `sm:${r.match.payout.id}`, "data-route-label": `${r.match.payout.id} · Matching` } : {})}>
                 <div className="td first">{r.label}</div>
-                {!focused && <div className={`td${r.day?.posted ? " muted" : " faint"}`}>{r.journal}</div>}
                 <div className={`td r net${r.daily === null ? " faint" : ""}`}>{r.daily === null ? "—" : money(r.daily)}</div>
                 {cols.map((m) => (
                   <div key={m.payout.id} className={`td r net grp${r.match === m ? ` mbd-cell ${r.tone}` : ""}${dim(m)}`}>
                     {r.match === m && (r.day!.amountB === null ? "Due" : money(r.day!.amountB))}
                   </div>
                 ))}
-                {!focused && <div className={`td r net grp${r.diff === null || r.diff === 0 ? " faint" : ` mbd-${r.tone}`}`}>{r.diff === null ? "—" : money(r.diff)}</div>}
+                <div className={`td r net grp${r.diff === null || r.diff === 0 ? " faint" : ` mbd-${r.tone}`}`}>{r.diff === null ? "—" : money(r.diff)}</div>
                 <div className="td grp last">
                   {mismatch && mine
                     ? <button className={`po-st mbd-${r.tone}`} aria-expanded={sel?.id === r.id} onClick={(e) => { e.stopPropagation(); showDay(r.id); }}>{toneIco[r.tone]}{r.result}</button>
@@ -246,24 +252,24 @@ export function SalesMatchDetail({ id, active, onBack, onOpenDailySales, onOpenJ
 
           {rows.length > 0 && (
             <>
-              <Foot label="Total" strong grid={grid} lead={lead} narrow={focused} daily={money(sum(rows.map((r) => r.daily ?? 0)))} cols={cols}
+              <Foot label="Total" strong grid={grid} daily={money(sum(rows.map((r) => r.daily ?? 0)))} cols={cols}
                 cell={(m) => { const c = cells(m); return <span className="mbd-num">{c.length ? money(sum(c.map((r) => r.day!.amountB!))) : "—"}</span>; }}
                 diff={money(sum(rows.map((r) => r.diff ?? 0)))} />
-              <Foot label="Expected" grid={grid} lead={lead} narrow={focused} cols={cols}
+              <Foot label="Expected" grid={grid} cols={cols}
                 cell={(m) => { const c = cells(m); return <span className="mbd-num">{c.length ? money(sum(c.map((r) => r.day!.amountA))) : "—"}</span>; }} />
-              <Foot label="Sales days" grid={grid} lead={lead} narrow={focused} cols={cols}
+              <Foot label="Sales days" grid={grid} cols={cols}
                 cell={(m) => { const n = rows.filter((r) => r.match === m).length; return n === m.days.length ? plural(n, "day") : `${n} of ${m.days.length} days`; }} />
-              <Foot label="Match" grid={grid} lead={lead} narrow={focused} cols={cols}
+              <Foot label="Match" grid={grid} cols={cols}
                 cell={(m) => { const [t, l] = payoutState(m, rows.filter((r) => r.match === m)); return <span className={t === "ok" ? "mbd-ok" : t === "wait" ? "" : `mbd-${t}`}>{l}</span>; }} />
-              <Foot label="Payout ID" grid={grid} lead={lead} narrow={focused} cols={cols}
+              <Foot label="Payout ID" grid={grid} cols={cols}
                 cell={(m) => <button className="jd-link-btn" onClick={(e) => (m === cur ? onOpenPayout() : onOpenMatch(m.payout.id, e.metaKey || e.ctrlKey))}>{m.payout.id}</button>} />
             </>
           )}
-          {!sel && <div className="sm-note">{matchNote(cur, j)}</div>}
         </div>
+        {!sel && <div className="sm-note">{matchNote(cur, j)}</div>}
       </div>
 
-      <aside className={`jd-panel${focused ? " open" : ""}`} style={{ top: panelTop }} aria-hidden={!focused} aria-label={sel ? "Mismatch details" : "Details"}>
+      <aside className={`jd-panel${panelOpen ? " open" : ""}`} style={{ top: panelTop }} aria-hidden={!panelOpen} aria-label={sel ? "Mismatch details" : "Details"}>
         {sel && <DayPanel key={`${sel.match!.payout.id}${sel.id}`} r={sel} onClose={() => setPanel(null)} onOpenMatch={onOpenMatch} onOpenDailySales={onOpenDailySales} />}
         {panel === "details" && <MatchCards m={cur} j={j} onOpenJournal={onOpenJournal} onOpenPayout={onOpenPayout} />}
       </aside>
@@ -275,15 +281,15 @@ const Chevron = ({ left }: { left?: boolean }) => (
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={left ? "M8.5 3.5L5 7l3.5 3.5" : "M5.5 3.5L9 7l-3.5 3.5"} /></svg>
 );
 
-function Foot({ label, strong, grid, lead, narrow, daily, cols, cell, diff }: {
-  label: string; strong?: boolean; grid: React.CSSProperties; lead: number; narrow: boolean; daily?: string; cols: Match[]; cell: (m: Match) => React.ReactNode; diff?: string;
+function Foot({ label, strong, grid, daily, cols, cell, diff }: {
+  label: string; strong?: boolean; grid: React.CSSProperties; daily?: string; cols: Match[]; cell: (m: Match) => React.ReactNode; diff?: string;
 }) {
   return (
     <div className={`jd-grid mbd-foot${strong ? " strong" : ""}`} style={grid}>
-      <div className="td first" style={{ gridColumn: `span ${lead - 1}` }}>{label}</div>
+      <div className="td first">{label}</div>
       <div className="td r net">{daily}</div>
       {cols.map((m) => <div key={m.payout.id} className="td r grp">{cell(m)}</div>)}
-      {!narrow && <div className="td r net grp">{diff}</div>}
+      <div className="td r net grp">{diff}</div>
       <div className="td grp last" />
     </div>
   );

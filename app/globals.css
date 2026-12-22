@@ -2709,15 +2709,22 @@ button.bv-col:hover { background: #f3f3f4; }
 .mbd-cell.wait { background: #f1f1f2; color: var(--text-2); }
 .mbd-sel, .mbd-sel:hover { background: #f0f0f1; }
 .mbd-sel .td.first { font-weight: 600; }
-/* The result stays in view when a wide week scrolls sideways. */
-.mbd .jd-grid > .last { position: sticky; right: 0; background: var(--panel); }
-.mbd .jd-grid.thead > .last, .mbd .jd-row:hover > .last, .mbd .mbd-foot.strong > .last { background: #f3f3f4; }
-.mbd .mbd-sel > .last, .mbd .mbd-sel:hover > .last { background: #f0f0f1; }
+/* Sales day, daily sales and result stay in view when a wide week scrolls sideways. */
+.mbd .jd-grid > .first, .mbd .jd-grid > .first + *, .mbd .jd-grid > .last { position: sticky; z-index: 2; background: var(--panel); }
+.mbd .jd-grid > .first { left: 0; } .mbd .jd-grid > .last { right: 0; }
+.mbd .jd-grid > .first + * { left: calc(104px + var(--edge)); } .mbd.with-panel .jd-grid > .first + * { left: calc(88px + var(--edge)); }
+:is(.mbd .jd-grid.thead, .mbd .jd-row:hover, .mbd .mbd-foot.strong) > :is(.first, .first + *, .last) { background: #f3f3f4; }
+:is(.mbd .mbd-sel, .mbd .mbd-sel:hover) > :is(.first, .first + *, .last) { background: #f0f0f1; }
 .mbd-title { display: flex; align-items: center; gap: 12px; padding-left: calc(var(--edge) - 8px); font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .mbd-pid { font-weight: 600; color: var(--text-1); }
 .mbd .th.mbd-here .mbd-head { font-weight: 600; color: var(--text-1); cursor: default; }
-.mbd .sm-note { width: 0; min-width: 100%; } /* wraps to the table's width instead of stretching it */
-.content.jd.mbd.with-panel .sm-note { margin-right: 0; padding-right: calc(var(--panel-w) + 24px); }
+.mbd .sm-note { position: sticky; left: 0; }
+/* The panel takes its own space: the table's scroll area ends where the panel starts, so nothing is covered. */
+.content.jd.mbd.with-panel { margin-right: calc(var(--panel-w) + 16px); }
+.content.jd.mbd.with-panel .jd-grid, .content.jd.mbd.with-panel .empty, .content.jd.mbd.with-panel .sm-note { margin-right: 0; }
+.content.jd.mbd.with-panel .jd-grid > * { padding-right: 6px; }
+.content.jd.mbd.with-panel .jd-grid > :not(.first) { padding-left: 6px; }
+.content.jd.mbd.with-panel .sheet-head { background: var(--panel); }
 .mbd .td.mbd-other, .mbd span.mbd-other { opacity: .45; } /* other payouts of the week, for context */
 .mbd-foot .td { height: 36px; color: var(--text-2); }
 .mbd-num { font-family: var(--mono); font-size: 13px; }
@@ -2743,10 +2750,9 @@ button.bv-col:hover { background: #f3f3f4; }
 .mbd-main { overflow: clip; min-width: 0; } /* focusing something off to the side must not shift the whole page */
 .mbd .sheet { width: max-content; min-width: 100%; }
 .mbd .jd-grid { min-width: 0; }
-.mbd-bar { position: sticky; left: 0; }
-.mbd-bar .toolbar { min-width: 0; flex-wrap: wrap; row-gap: 8px; }
-.mbd-bar .toolbar .vtabs { flex-shrink: 0; }
+.mbd-bar { flex-shrink: 0; }
+.mbd-bar .toolbar { min-height: 44px; min-width: 0; flex-wrap: wrap; row-gap: 8px; }
 @container pane (max-width: 900px) { /* no room beside the table: the panel floats over it */
-  .content.jd.mbd.with-panel .jd-grid { margin-right: 0; }
+  .content.jd.mbd.with-panel { margin-right: 0; }
   .mbd-main .jd-panel { max-width: calc(100% - 16px); }
 }
