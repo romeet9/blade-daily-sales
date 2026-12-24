@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./icons";
+import { dayById, nameOf } from "./salesDays";
 import { getDeck, getReport, titleOf } from "./reportsData";
 
 /* ---------- page registry ---------- */
@@ -30,7 +33,7 @@ const o2c = (key: PageKey, label: string, icon: React.ReactNode, section?: strin
 const rep = (key: PageKey, label: string, icon: React.ReactNode, section = "Reports"): PageDef => ({ key, label, icon, area: "reports", section });
 const ai = (key: PageKey, label: string, icon: React.ReactNode): PageDef => ({ key, label, icon, area: "ai", section: "AI dashboard" });
 
-/** A route is a page key, or "journal:<dayId>" for one day's sales journal. */
+/** A route is a page key, or "journal:<dayId>" for one day of one channel's sales. */
 export type Route = PageKey | `journal:${string}` | `payout:${string}` | `pj:${string}` | `sm:${string}` | `bank:${string}` | `report:${string}` | `deck:${string}`;
 export const isReport = (r: Route): r is `report:${string}` => r.startsWith("report:");
 export const isDeck = (r: Route): r is `deck:${string}` => r.startsWith("deck:");
@@ -48,8 +51,8 @@ export function defOf(r: Route): PageDef {
   if (isPJ(r)) return { key: "posting", label: `BLD-${r.slice(3)}`, icon: Icon.journal, area: "o2c", section: "Journal entries" };
   if (isBank(r)) return { key: "bank-rec", label: r.slice(5), icon: Icon.bank, area: "o2c", section: "Bank reconciliation" };
   if (!isJournal(r)) return PAGES[r];
-  const d = r.slice(8).replace("dec-", "Dec ");
-  return { key: "daily-sales", label: `${d} · Sales journal`, icon: Icon.journal, area: "o2c", section: "Daily sales" };
+  const d = dayById(r.slice(8));
+  return { key: "daily-sales", label: d ? nameOf(d) : "Daily sales", icon: Icon.bank, area: "o2c", section: "Daily sales" };
 }
 
 export const PAGES: Record<PageKey, PageDef> = {
@@ -88,9 +91,10 @@ export const PAGES: Record<PageKey, PageDef> = {
 
 export type Crumb = { icon: React.ReactNode; label: string; cls?: string; onClick?: () => void };
 
-export function Topbar({ sidebarHidden, toggleSidebar, crumbs, starred, onStar, children }: {
-  sidebarHidden: boolean; toggleSidebar: () => void; crumbs: Crumb[]; starred?: boolean; onStar?: () => void; children?: React.ReactNode;
+export function Topbar({ sidebarHidden, toggleSidebar, crumbs, starred, onStar, more, children }: {
+  sidebarHidden: boolean; toggleSidebar: () => void; crumbs: Crumb[]; starred?: boolean; onStar?: () => void; more?: { label: string; onClick: () => void }[]; children?: React.ReactNode;
 }) {
+  const [menu, setMenu] = useState<DOMRect | null>(null);
   return (
     <header className="topbar">
       <div className="crumbs">
@@ -123,7 +127,17 @@ export function Topbar({ sidebarHidden, toggleSidebar, crumbs, starred, onStar, 
             {Icon.star}
           </button>
         )}
-        <button className="icon-btn" aria-label="More actions" data-tip="More actions" data-kbd="">{Icon.more}</button>
+        <button className="icon-btn" aria-label="More actions" aria-haspopup={more ? "menu" : undefined} aria-expanded={more ? !!menu : undefined} data-tip="More actions" data-kbd=""
+          onClick={(e) => { if (more) setMenu(e.currentTarget.getBoundingClientRect()); }}>{Icon.more}</button>
+        {more && menu && createPortal(
+          <div onKeyDown={(e) => { if (e.key === "Escape") setMenu(null); }}>
+            <div className="ctx-scrim" onMouseDown={() => setMenu(null)} />
+            <div className="lm-menu more-menu" role="menu" aria-label="More actions" style={{ top: menu.bottom + 4, left: Math.max(8, Math.min(menu.left, window.innerWidth - 228)) }}>
+              <div className="lm-list">
+                {more.map((m, i) => <button key={m.label} role="menuitem" autoFocus={i === 0} className="lm-item" onClick={() => { setMenu(null); m.onClick(); }}><span className="lm-label">{m.label}</span></button>)}
+              </div>
+            </div>
+          </div>, document.body)}
       </div>
       <div className="top-actions">{children}</div>
     </header>

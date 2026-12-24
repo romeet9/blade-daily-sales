@@ -1,7 +1,7 @@
 import {
   RiAddLine, RiAlertLine, RiArrowDownSFill, RiArrowDownSLine, RiArrowLeftDownLine, RiArrowLeftRightLine, RiArrowLeftSLine, RiArrowRightLine, RiArrowRightSLine, RiArrowRightUpLine, RiArrowUpSLine, RiBankCardLine, RiBarChart2Line, RiBarChartLine, RiBookOpenLine, RiBubbleChartLine, RiCalendar2Line, RiCalendarLine, RiChat3Line, RiCheckLine, RiCheckboxLine, RiCloseLine, RiCornerDownRightLine, RiEditBoxLine, RiEqualizerLine, RiExchangeLine, RiExpandUpDownLine, RiFileChartLine, RiFilter3Line, RiFilterLine, RiFlowChart, RiFocus3Line, RiGridLine, RiHourglassLine, RiInboxLine, RiKanbanView, RiLayoutColumnLine, RiLayoutLeftLine, RiLayoutRightLine, RiLineChartLine, RiListUnordered, RiLoginBoxLine, RiMoneyDollarBoxLine, RiMoreLine, RiPieChartLine, RiPlugLine, RiReceiptLine, RiScales3Line, RiSearchLine, RiSettings3Line, RiSideBarLine, RiSortDesc, RiSparklingLine, RiSplitCellsHorizontal, RiStackLine, RiStarLine, RiTableLine, RiTimeLine, RiTimelineView, RiUploadLine,
   RiSlideshow2Line, RiArrowUpLine, RiPlayLine, RiDownload2Line, RiArrowGoBackLine,
-  RiThumbUpLine, RiThumbDownLine, RiFileCopyLine, RiMicLine, RiArrowRightSFill,
+  RiCheckboxCircleLine, RiThumbUpLine, RiThumbDownLine, RiFileCopyLine, RiMicLine, RiArrowRightSFill,
 } from "@remixicon/react";
 
 /* App icons: Remix Icon (remixicon.com), the outline ("Line") set. Only Blade's own mark is drawn here. */
@@ -85,5 +85,7 @@ export const Icon = {
   thumbDown: <RiThumbDownLine {...L} />,
   copy: <RiFileCopyLine {...L} />,
   mic: <RiMicLine {...L} />,
+  okCircle: <RiCheckboxCircleLine {...L} />,
+  closeX: <RiCloseLine {...L} />,
   caretRight: <RiArrowRightSFill {...L} size={14} />,
 };

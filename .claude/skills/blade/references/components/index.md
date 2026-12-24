@@ -63,10 +63,9 @@ Code column: where the app implements it today — React export, CSS class, or i
 | JournalEntryRow | CbP | Journal entries | inline (app/Posting.tsx) | — |
 | ReconciliationRow | CbQ | Reconciliation | inline (app/SalesMatch.tsx) | — |
 | DailySalesRow | CbV | Daily sales | inline (app/DailySales.tsx) | — |
-| DayBlock | CbW | Daily sales | inline (app/DailySales.tsx) | — |
-| JournalHeader | CbS | Sales / payout journal | inline (app/JournalDetail.tsx) | — |
-| JournalGroupRow | CbT | Sales journal | inline (app/JournalDetail.tsx) | — |
-| JournalLine | CbU | Sales / payout journal | inline (app/JournalDetail.tsx) | — |
+| JournalHeader | CbS | Sales / payout journal | inline (app/SalesDayPage.tsx, app/PayoutJournal.tsx) | — |
+| JournalGroupRow | CbT | Payout journal | inline (app/PayoutJournal.tsx) | — |
+| JournalLine | CbU | Sales / payout journal | inline (app/SalesDayPage.tsx, app/PayoutJournal.tsx) | — |
 | ReportRow | Cb13 | Profit & loss | inline (app/Reports.tsx) | — |
 | CalendarDay | CbY | Bank reconciliation | `BankCalendar` (app/BankCalendar.tsx) | — |
 | SourceMark | CbX | Bank reconciliation | `.bc-srcs` | — |

@@ -1,0 +1,138 @@
+/* Daily sales list, day pages, dialogs, message and search (Figma · Daily sales).
+   Sizes are Figma's at 1486 × 900. Colours use the app's tokens, so both palettes work. */
+:root { --ds-faint: #d4d4d8; --ds-done: #00a63e; --ds-warn: #e17100; --ds-look: #fffbeb; --ds-band: #f4f4f5; }
+
+.ds .topbar { height: 48px; padding: 0 12px 0 8px; }
+.ds .btn, .ds-modal .btn, .ds-filter .btn { padding: 0 10px; }
+.ds .btn svg { color: inherit; }
+.btn.danger { background: #e7000b; border-color: #c10007; color: #fff; }
+.btn.danger:hover { background: #c10007; }
+
+.ds-bar { height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 8px; }
+.ds-bar .vtab { padding: 0 10px; white-space: nowrap; }
+.ds-bar .vtabs { overflow-x: auto; scrollbar-width: none; }
+
+/* ---------- table: the header and total stay, the rows scroll ---------- */
+.ds-scroll { flex: 1; min-height: 0; overflow: auto; }
+.ds-table { min-height: 100%; display: flex; flex-direction: column; }
+.ds-rows { flex: 1 0 auto; }
+.ds-thead, .ds-total { flex-shrink: 0; }
+.ds-row { display: grid; }
+.ds-table:has(.ds-row.list) { min-width: 1196px; }
+.ds-table { min-width: 800px; }
+.ds-row.list { grid-template-columns: minmax(0, 98fr) minmax(0, 136fr) minmax(0, 66fr) minmax(0, 112fr) minmax(0, 104fr) minmax(0, 90fr) minmax(0, 100fr) minmax(0, 104fr) minmax(0, 116fr) minmax(0, 110fr) minmax(0, 160fr); }
+.ds-row.txn { grid-template-columns: minmax(0, 90fr) minmax(0, 70fr) minmax(0, 206fr) minmax(0, 104fr) minmax(0, 96fr) minmax(0, 78fr) minmax(0, 90fr) minmax(0, 110fr); }
+.ds-row.jrn { grid-template-columns: minmax(0, 44fr) minmax(0, 190fr) minmax(0, 214fr) minmax(0, 180fr) minmax(0, 108fr) minmax(0, 108fr); }
+.ds-td { min-width: 0; height: 40px; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--line-card); white-space: nowrap; color: var(--text-1); }
+.ds-td.r { justify-content: flex-end; }
+.ds-td.num { font-family: var(--mono); font-weight: 500; }
+.ds-td.num.strong { font-weight: 600; }
+.ds-td.dash { color: var(--ds-faint); }
+.ds-td.muted { color: var(--text-2); }
+.ds-td.green, .ds-status.green { color: var(--green); }
+.ds-td.amber, .ds-status.amber { color: var(--amber); }
+.ds-td.indent { padding-left: 28px; }
+.ds-td.lead { font-weight: 600; }
+.ds-td.st { gap: 6px; border-left: 1px solid var(--line-card); }
+.ds-td.st svg, .ds-status svg { flex-shrink: 0; }
+.ds .cut { overflow: hidden; text-overflow: ellipsis; }
+.ds-thead { position: sticky; top: 0; z-index: 2; background: var(--ds-band); border-bottom: 1px solid var(--line-card); }
+.ds-thead .ds-td { height: 32px; border-bottom: 0; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.ds-total { position: sticky; bottom: 0; z-index: 2; background: var(--ds-band); border-top: 1px solid var(--line-card); }
+.ds-row.opens { cursor: pointer; }
+.ds-row.opens:hover { background: var(--row-selected); }
+.ds-row.look { background: var(--ds-look); }
+.ds-row.look:hover { background: #fef3c6; }
+.ds-row.opens:focus-visible { outline: 2px solid var(--blade-ink); outline-offset: -2px; }
+.ds-none { padding: 32px; text-align: center; color: var(--text-2); }
+
+/* ---------- day page ---------- */
+.ds-day { flex: 1; min-height: 0; display: flex; }
+.ds-left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ds-note { flex-shrink: 0; padding: 12px; color: var(--text-2); }
+.ds-side { width: 352px; flex-shrink: 0; overflow-y: auto; padding: 8px; border-left: 1px solid var(--line-card); display: flex; flex-direction: column; gap: 8px; }
+.ds-card { flex-shrink: 0; padding: 0 12px 8px; background: var(--card); border: 1px solid var(--line-card); border-radius: 12px; }
+.ds-card h2 { height: 40px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; line-height: 20px; font-weight: 500; }
+.ds-card h2 span { font-weight: 400; color: var(--text-2); }
+.ds-card dl > div { min-height: 32px; display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; }
+.ds-card dt { color: var(--text-2); }
+.ds-card dl.sums dd { text-align: right; font-family: var(--mono); font-weight: 600; }
+.ds-status { display: inline-flex; align-items: center; gap: 6px; }
+.ds-status.muted { color: var(--text-2); }
+.ds-card ol { list-style: none; display: flex; flex-direction: column; gap: 12px; padding-bottom: 4px; }
+.ds-card li { display: flex; gap: 10px; }
+.ds-card li > svg { margin: 3px 1px 0; flex-shrink: 0; }
+.ds-card li > div { flex: 1; min-width: 0; }
+.ds-card li b { display: block; font-weight: 500; }
+.ds-card li small { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.ds-card li em { font-style: normal; font-size: 12px; line-height: 16px; color: var(--text-3); }
+.ds-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; text-align: center; }
+.ds-empty > span { width: 40px; height: 40px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line-card); border-radius: 10px; color: var(--icon); }
+.ds-empty svg { width: 20px; height: 20px; }
+.ds-empty h2 { margin-top: 16px; font-size: 13px; line-height: 20px; font-weight: 600; }
+.ds-empty p { max-width: 300px; margin-top: 4px; color: var(--text-2); }
+/* In a narrow pane (split view) the details go under the table. */
+@container pane (max-width: 900px) {
+  .ds-day { display: block; overflow-y: auto; }
+  .ds-left { min-height: 420px; height: 70%; }
+  .ds-side { width: auto; overflow: visible; border-left: 0; border-top: 1px solid var(--line-card); }
+}
+/* The two-button day pages keep their words when the pane is narrow: they have no icon to fall back on. */
+@container pane (max-width: 860px) {
+  .ds .top-actions .btn:not(.primary):not(:has(svg)) { display: inline-flex; font-size: 13px; padding: 0 10px; }
+}
+@container pane (max-width: 560px) {
+  .ds .top-actions .btn.primary { font-size: 13px; padding: 0 10px; }
+}
+
+/* ---------- dialogs and filter ---------- */
+.ds-modal, .ds-filter { color: var(--text-1); background: var(--card); border: 1px solid var(--line-card); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .10), 0 2px 6px rgba(0, 0, 0, .05); overflow: hidden; }
+.ds-modal { width: 400px; max-width: calc(100vw - 32px); margin: auto; }
+.ds-modal.wide { width: 460px; }
+.ds-modal::backdrop { background: rgba(0, 0, 0, .25); }
+.ds-modal-body { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.ds-modal-head h2 { font-size: 13px; line-height: 20px; font-weight: 600; }
+.ds-modal-head p { margin-top: 6px; color: var(--text-2); }
+.ds-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; background: var(--panel); border-top: 1px solid var(--line-card); }
+.ds-modal:not(.wide) .ds-modal-foot { padding: 12px 16px 16px; }
+.ds-field { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 14px; font-weight: 500; }
+.ds-field.small { font-size: 12px; line-height: 16px; }
+.ds-field textarea, .ds-field select { width: 100%; font: 400 14px/20px var(--sans); color: var(--text-1); background: var(--card); outline: 0; }
+.ds-field textarea { height: 80px; padding: 8px 10px; border: 1px solid var(--text-3); border-radius: 10px; resize: vertical; }
+.ds-field textarea::placeholder { color: var(--icon); }
+.ds-field select {
+  height: 36px; padding: 0 36px 0 12px; border: 1px solid var(--line-card); border-radius: 8px; appearance: none; color: var(--icon);
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6b74' stroke-width='1.3'%3E%3Cpath d='M4.5 6 8 9.5 11.5 6'/%3E%3C/svg%3E") no-repeat right 11px center;
+}
+.ds-field textarea:focus-visible, .ds-field select:focus-visible { border-color: var(--blade-ink); box-shadow: 0 0 0 1px var(--blade-ink); }
+.ds-filter { position: fixed; z-index: 91; width: 320px; }
+
+/* ---------- More menu ---------- */
+.lm-menu.more-menu { position: fixed; z-index: 91; width: 220px; border-radius: 10px; }
+
+/* ---------- message ---------- */
+.ds-toasts { position: fixed; right: 16px; bottom: 76px; z-index: 110; }
+.ds-toast { width: 360px; max-width: calc(100vw - 32px); display: flex; gap: 12px; padding: 14px 12px 14px 16px; background: var(--card); border: 1px solid var(--line-card); border-radius: 10px; box-shadow: 0 4px 12px -2px rgba(0, 0, 0, .10); font-size: 14px; line-height: 20px; animation: br-rise .18s cubic-bezier(.2, .7, .2, 1); }
+.ds-toast > div { flex: 1; min-width: 0; }
+.ds-toast b { font-weight: 500; }
+.ds-toast p { margin-top: 4px; color: var(--icon); }
+.ds-toast-ico { display: flex; height: 16px; margin-top: 2px; color: var(--ds-done); }
+.ds-toast button { align-self: flex-start; display: flex; color: var(--icon); border-radius: 4px; }
+.ds-toast button:hover { color: var(--text-1); }
+@media (prefers-reduced-motion: reduce) { .ds-toast { animation: none; } }
+
+/* ---------- search ---------- */
+.ds-modal.search-box { width: 640px; margin-top: 140px; }
+.ds-cmd-top { padding: 8px; border-bottom: 1px solid var(--line-card); }
+.ds-cmd-top label { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--line-card); border-radius: 8px; box-shadow: var(--shadow-control); color: var(--icon); }
+.ds-cmd-top input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 400 14px/20px var(--sans); color: var(--text-1); }
+.ds-cmd-top input::placeholder { color: var(--icon); }
+.ds-cmd-list { padding: 6px; max-height: 60vh; overflow-y: auto; }
+.ds-cmd-title { padding: 8px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--icon); }
+.ds-cmd-list button { width: 100%; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px; text-align: left; }
+.ds-cmd-list button.on { background: var(--ds-band); }
+.ds-cmd-list svg { width: 14px; height: 14px; color: var(--text-2); }
+.ds-cmd-list button span { flex: 1; }
+.ds-cmd-list kbd { font: 400 12px/16px var(--sans); color: var(--text-3); }
+.ds-cmd-none { padding: 10px; color: var(--text-2); }
+.ds-cmd-foot { display: flex; gap: 16px; padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--line-card); font-size: 11px; line-height: 16px; color: var(--text-3); }

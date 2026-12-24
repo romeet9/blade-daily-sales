@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./daily-sales.css";
 import "./weft-palette.css";
 import { PaletteSwitch } from "./PaletteSwitch";
 

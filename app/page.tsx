@@ -6,7 +6,10 @@ import { AREAS, PAGES, Topbar, baseOf, defOf, isBank, isDeck, isJournal, isPayou
 import { AskRonin, DeckView, DecksHome, ReportsHome, ReportView } from "./Reports";
 import { TEMPLATE_IDS } from "./reportsData";
 import { DailySales } from "./DailySales";
-import { JournalDetail } from "./JournalDetail";
+import { SalesDayPage } from "./SalesDayPage";
+import { SalesToast, SearchDialog } from "./salesParts";
+import { dayIdFor } from "./salesDays";
+import { payouts } from "./payouts";
 import { AllPayouts } from "./AllPayouts";
 import { PayoutDetail } from "./PayoutDetail";
 import { Posting } from "./Posting";
@@ -179,6 +182,8 @@ export default function Page() {
   const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null);
   const [rowMenu, setRowMenu] = useState<{ route: Route; label: string; x: number; y: number; el: HTMLElement } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const gAt = useRef(0); // when G was pressed: G then D, P or M goes to a page
   const prevActive = useRef(1);
   const panesRef = useRef<HTMLDivElement>(null);
   const inSplit = !!split && (activeId === split.a || activeId === split.b);
@@ -295,8 +300,13 @@ export default function Page() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      const typing = t.tagName === "INPUT";
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable;
       const mod = e.metaKey || e.ctrlKey;
+      if (document.querySelector("dialog[open]")) return;
+      const jump = !mod && !e.altKey && !typing && !settingsOpen && Date.now() - gAt.current < 1000 ? ({ d: "daily-sales", p: "payouts", m: "sales-match" } as Record<string, PageKey>)[e.key.toLowerCase()] : undefined;
+      gAt.current = !mod && !typing && e.key.toLowerCase() === "g" ? Date.now() : 0;
+      if (jump) { e.preventDefault(); return go(jump); }
+      if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); return setSearchOpen(true); }
       if (!mod && !e.altKey && !typing && e.key === "[") toggleSidebar();
       else if (mod && e.key.toLowerCase() === "t") { e.preventDefault(); newTab(); }
       else if (mod && e.key === ",") { e.preventDefault(); setSettingsOpen(true); }
@@ -322,7 +332,7 @@ export default function Page() {
   return (
     <div className={`shell${sidebarHidden ? " no-sidebar" : ""}`}>
       <div className="shell-body">
-      <SideNav hidden={sidebarHidden} current={baseOf(active.page)} onGo={go} onSearch={() => newTab()} />
+      <SideNav hidden={sidebarHidden} current={baseOf(active.page)} onGo={go} onSearch={() => setSearchOpen(true)} />
       <div className="stage">
         {/* Linear web: the nav runs full height from the top; tabs sit over the main area, on the nav header line. */}
         <TabStrip
@@ -364,14 +374,14 @@ export default function Page() {
               ) : isBank(t.page) ? (
                 <BankLinePage id={t.page.slice(5)} active={t.id === activeId && !settingsOpen} onOpen={(r, nt) => go(r, nt)} {...common} />
               ) : isSM(t.page) ? (
-                <SalesMatchDetail key={t.page} id={t.page.slice(3)} active={t.id === activeId} onBack={() => go("sales-match")} onOpenDailySales={(d) => go(d ? `journal:${d}` : "daily-sales")}
+                <SalesMatchDetail key={t.page} id={t.page.slice(3)} active={t.id === activeId} onBack={() => go("sales-match")} onOpenDailySales={(d) => go(d ? `journal:${dayIdFor(d, payouts.find((p) => p.id === (t.page as string).slice(3))?.processor)}` : "daily-sales")}
                   onOpenJournal={() => go(`pj:${(t.page as string).slice(3)}`)} onOpenPayout={() => go(`payout:${(t.page as string).slice(3)}`)} onOpenMatch={(mid, nt) => go(`sm:${mid}`, nt)} {...common} />
               ) : isPJ(t.page) ? (
                 <PayoutJournal id={t.page.slice(3)} active={t.id === activeId} onBack={() => go("posting")} onOpenPayout={() => go(`payout:${(t.page as string).slice(3)}`)} {...common} />
               ) : isPayout(t.page) ? (
                 <PayoutDetail id={t.page.slice(7)} active={t.id === activeId} onBack={() => go("payouts")} onOpenJournal={() => go("daily-sales")} {...common} />
               ) : isJournal(t.page) ? (
-                <JournalDetail dayId={t.page.slice(8)} active={t.id === activeId} onOpenDailySales={() => go("daily-sales")} {...common} />
+                <SalesDayPage key={t.page} dayId={t.page.slice(8)} onOpenDailySales={() => go("daily-sales")} {...common} />
               ) : t.page === "ai-ask" ? (
                 <AskRonin onOpen={(r, nt) => go(r, nt)} {...common} />
               ) : t.page === "rep-overview" ? (
@@ -415,6 +425,8 @@ export default function Page() {
       </div>
       </div>
 
+      {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} onGo={(p) => go(p)} />}
+      <SalesToast />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {rowMenu && (() => {
