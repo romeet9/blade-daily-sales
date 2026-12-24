@@ -16,12 +16,12 @@ const EXACT: Record<string, [number, number | null, number][]> = {
 
 const NOTES: Record<string, string> = {
   "Shopify Payments": "paid out in SP-784",
-  PayPal: "held in PayPal balance, not yet withdrawn",
+  Walmart: "held in Walmart balance, not yet paid out",
   Amazon: "settles Dec 16 · sales tax collected and remitted by Amazon",
   Stripe: "paid out on Stripe's 2-day rolling schedule",
 };
 
-const CLEARING: Record<string, string> = { "Shopify Payments": "Shopify Payments clearing", PayPal: "PayPal clearing", Amazon: "Amazon clearing", Stripe: "Stripe clearing" };
+const CLEARING: Record<string, string> = { "Shopify Payments": "Shopify Payments clearing", Walmart: "Walmart clearing", Amazon: "Amazon clearing", Stripe: "Stripe clearing" };
 
 export function journalFor(dayId: string): Journal | null {
   const day = days.find((d) => d.id === dayId);

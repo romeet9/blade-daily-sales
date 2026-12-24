@@ -7,7 +7,7 @@ import { fmtVal, type ChartBlock } from "./reportsData";
    Three slots sit under 3:1 contrast, so every chart is shown above its table (the relief rule).
    Colour follows the entity: a channel keeps its slot even when a filter removes the others. */
 const SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600"];
-const BY_NAME: Record<string, number> = { "Shopify Payments": 0, Amazon: 1, PayPal: 2, Stripe: 3 };
+const BY_NAME: Record<string, number> = { "Shopify Payments": 0, Amazon: 1, Walmart: 2, Stripe: 3 };
 export const seriesColor = (name: string, i: number) => SLOTS[BY_NAME[name] ?? i % SLOTS.length];
 
 const short = (v: number, unit: ChartBlock["unit"]) => {

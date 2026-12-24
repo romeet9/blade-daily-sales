@@ -29,13 +29,13 @@ export function classifyLine(payoutId: string, lineId: string, account: string) 
 /* ---------- accounts ---------- */
 export const CLEARING: Record<Payout["processor"], string> = {
   "Shopify Payments": "1205 · Shopify clearing",
-  PayPal: "1207 · PayPal clearing",
+  Walmart: "1207 · Walmart clearing",
   Amazon: "1206 · Amazon clearing",
   Stripe: "1208 · Stripe clearing",
 };
 const FEES: Record<Payout["processor"], string> = {
   "Shopify Payments": "6110 · Merchant fees",
-  PayPal: "6110 · Merchant fees",
+  Walmart: "6110 · Merchant fees",
   Amazon: "6120 · Marketplace selling fees",
   Stripe: "6110 · Merchant fees",
 };

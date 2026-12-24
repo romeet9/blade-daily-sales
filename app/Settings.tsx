@@ -142,7 +142,7 @@ function General({ p }: { p: Prefs }) {
 function Processors() {
   const rows: [string, string, string][] = [
     ["Shopify Payments", "1205 · Shopify clearing", "Daily payouts · 2 days"],
-    ["PayPal", "1207 · PayPal clearing", "Held in balance · weekly withdrawal"],
+    ["Walmart", "1207 · Walmart clearing", "Held in balance · weekly payouts"],
     ["Amazon", "1206 · Amazon clearing", "Every 14 days"],
     ["Stripe", "1208 · Stripe clearing", "Daily payouts · 2 days"],
   ];

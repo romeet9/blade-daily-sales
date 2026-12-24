@@ -1974,6 +1974,49 @@
   border-left: 1px solid #D4D4D8;
 }
 
+:root[data-palette="weft"] .mbd-cell.wait {
+  background: #F4F4F5;
+}
+
+:root[data-palette="weft"] .mbd-sel,
+:root[data-palette="weft"] .mbd-sel:hover {
+  background: #F4F4F5;
+}
+
+:root[data-palette="weft"] .mbd .jd-grid.thead > .first,
+:root[data-palette="weft"] .mbd .jd-grid.thead > .last,
+:root[data-palette="weft"] .mbd .jd-row:hover > .first,
+:root[data-palette="weft"] .mbd .jd-row:hover > .last,
+:root[data-palette="weft"] .mbd .mbd-day > .first,
+:root[data-palette="weft"] .mbd .mbd-day > .last,
+:root[data-palette="weft"] .mbd .mbd-foot.strong > .first,
+:root[data-palette="weft"] .mbd .mbd-foot.strong > .last {
+  background: #F4F4F5;
+}
+
+:root[data-palette="weft"] .mbd .mbd-sel > .first,
+:root[data-palette="weft"] .mbd .mbd-sel > .last,
+:root[data-palette="weft"] .mbd .mbd-sel:hover > .first,
+:root[data-palette="weft"] .mbd .mbd-sel:hover > .last {
+  background: #F4F4F5;
+}
+
+:root[data-palette="weft"] .mbd .mbd-day {
+  background: #F4F4F5;
+}
+
+:root[data-palette="weft"] .mbd-foot.strong {
+  background: #F4F4F5;
+}
+
+:root[data-palette="weft"] .mbd-x:hover {
+  background: #F4F4F5;
+}
+
+:root[data-palette="weft"] .mbd-input {
+  background: #FFFFFF;
+}
+
 /* from app/reports.css */
 
 :root[data-palette="weft"] .crumb-ico.rep {
@@ -2384,43 +2427,6 @@
 
 :root[data-palette="weft"] .cg-card:hover {
   border-color: #D4D4D8;
-}
-
-:root[data-palette="weft"] .tlm::before {
-  background: linear-gradient(to bottom, rgba(0,0,0,0) 0, #E4E4E7 48px, #E4E4E7 calc(100% - 48px), rgba(0,0,0,0) 100%);
-}
-
-:root[data-palette="weft"] .tlm-mark-dot {
-  border: 2px solid #D4D4D8;
-}
-
-:root[data-palette="weft"] .tlm-item:hover {
-  background: #F4F4F5;
-}
-
-:root[data-palette="weft"] .tlm-dot {
-  background: #FFFFFF;
-  border: 1px solid #E4E4E7;
-}
-
-:root[data-palette="weft"] .tlm-blur i:nth-child(1) {
-  mask-image: linear-gradient(to bottom, transparent 0%, #09090B 30%, #09090B 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #09090B 30%, #09090B 100%);
-}
-
-:root[data-palette="weft"] .tlm-blur i:nth-child(2) {
-  mask-image: linear-gradient(to bottom, transparent 25%, #09090B 55%, #09090B 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 25%, #09090B 55%, #09090B 100%);
-}
-
-:root[data-palette="weft"] .tlm-blur i:nth-child(3) {
-  mask-image: linear-gradient(to bottom, transparent 50%, #09090B 80%, #09090B 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 50%, #09090B 80%, #09090B 100%);
-}
-
-:root[data-palette="weft"] .tlm-blur i:nth-child(4) {
-  mask-image: linear-gradient(to bottom, transparent 40%, #09090B 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 40%, #09090B 100%);
 }
 
 :root[data-palette="weft"] .dk3-front,

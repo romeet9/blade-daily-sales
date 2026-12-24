@@ -20,7 +20,7 @@
 .ds-row { display: grid; }
 .ds-table:has(.ds-row.list) { min-width: 1196px; }
 .ds-table { min-width: 800px; }
-.ds-row.list { grid-template-columns: minmax(0, 98fr) minmax(0, 136fr) minmax(0, 66fr) minmax(0, 112fr) minmax(0, 104fr) minmax(0, 90fr) minmax(0, 100fr) minmax(0, 104fr) minmax(0, 116fr) minmax(0, 110fr) minmax(0, 160fr); }
+.ds-row.list { grid-template-columns: minmax(0, 98fr) minmax(0, 158fr) minmax(0, 66fr) minmax(0, 108fr) minmax(0, 104fr) minmax(0, 86fr) minmax(0, 100fr) minmax(0, 98fr) minmax(0, 112fr) minmax(0, 106fr) minmax(0, 160fr); }
 .ds-row.txn { grid-template-columns: minmax(0, 90fr) minmax(0, 70fr) minmax(0, 206fr) minmax(0, 104fr) minmax(0, 96fr) minmax(0, 78fr) minmax(0, 90fr) minmax(0, 110fr); }
 .ds-row.jrn { grid-template-columns: minmax(0, 44fr) minmax(0, 190fr) minmax(0, 214fr) minmax(0, 180fr) minmax(0, 108fr) minmax(0, 108fr); }
 .ds-td { min-width: 0; height: 40px; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--line-card); white-space: nowrap; color: var(--text-1); }

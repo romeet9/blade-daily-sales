@@ -1,10 +1,10 @@
 /* Payouts per processor (Paper 02 · All payouts). Shopify rows follow the design; the other processors
-   are filled in to match the references used on Daily sales (ST-5521, PP-T-9921, AMZ-0412…). */
+   are filled in to match the references used on Daily sales (ST-5521, WMT-9921, AMZ-0412…). */
 
 export type Bank = { kind: "due"; on: string } | { kind: "open"; on: string } | { kind: "inbank" } | { kind: "matched"; score: number };
 export type Payout = {
   id: string;
-  processor: "Shopify Payments" | "Amazon" | "Stripe" | "PayPal";
+  processor: "Shopify Payments" | "Amazon" | "Stripe" | "Walmart";
   period: string;
   lines: number; // orders in the payout
   expected: string;
@@ -62,17 +62,17 @@ export const payouts: Payout[] = [
     ["ST-5512", "Dec 1", 51, "Dec 3", "Dec 3", 4552.73, m(99)],
     ["ST-5509", "Nov 30", 47, "Dec 2", "Dec 2", 4301.55, m(98)],
   ]),
-  ...rows("PayPal", [
-    ["PP-T-9921", "Dec 1–3", 217, "Dec 4", "Dec 5", 11873.02, inbank],
-    ["PP-T-9918", "Nov 24–30", 509, "Dec 1", "Dec 2", 24551.1, m(99)],
-    ["PP-T-9914", "Nov 17–23", 471, "Nov 24", "Nov 25", 22904.66, m(99)],
-    ["PP-T-9910", "Nov 10–16", 455, "Nov 17", "Nov 18", 21377.4, m(98)],
-    ["PP-T-9905", "Nov 3–9", 488, "Nov 10", "Nov 11", 23018.92, m(99)],
-    ["PP-T-9901", "Oct 27 – Nov 2", 432, "Nov 3", "Nov 4", 20440.15, m(99)],
+  ...rows("Walmart", [
+    ["WMT-9921", "Dec 1–3", 217, "Dec 4", "Dec 5", 11873.02, inbank],
+    ["WMT-9918", "Nov 24–30", 509, "Dec 1", "Dec 2", 24551.1, m(99)],
+    ["WMT-9914", "Nov 17–23", 471, "Nov 24", "Nov 25", 22904.66, m(99)],
+    ["WMT-9910", "Nov 10–16", 455, "Nov 17", "Nov 18", 21377.4, m(98)],
+    ["WMT-9905", "Nov 3–9", 488, "Nov 10", "Nov 11", 23018.92, m(99)],
+    ["WMT-9901", "Oct 27 – Nov 2", 432, "Nov 3", "Nov 4", 20440.15, m(99)],
   ]),
 ];
 
-export const PROCESSORS = ["Shopify Payments", "Amazon", "Stripe", "PayPal"] as const;
+export const PROCESSORS = ["Shopify Payments", "Amazon", "Stripe", "Walmart"] as const;
 
 export const bankLabel = (b: Bank) =>
   b.kind === "due" ? `Due ${b.on}` : b.kind === "open" ? `Settles ${b.on}` : b.kind === "inbank" ? "In bank · not posted" : `Matched · ${b.score}`;

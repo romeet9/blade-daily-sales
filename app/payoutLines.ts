@@ -41,14 +41,14 @@ const CARDS = ["Visa ••4242", "Shop Pay", "Mastercard ••8810", "Amex •
 const METHODS: Record<Payout["processor"], string[]> = {
   "Shopify Payments": CARDS,
   Stripe: CARDS.filter((c) => c !== "Shop Pay"),
-  PayPal: ["PayPal balance", "PayPal · Visa", "PayPal · Mastercard", "PayPal Pay Later", "Venmo"],
+  Walmart: ["Walmart order"],
   Amazon: ["Amazon order"],
 };
 const REASONS = ["Returned item", "Wrong size", "Damaged in transit", "Changed mind", "Arrived late", "Duplicate order"];
 const PREFIX: Record<Payout["processor"], [string, string]> = {
   "Shopify Payments": ["ch_", "re_"],
   Stripe: ["ch_", "re_"],
-  PayPal: ["TX-", "RF-"],
+  Walmart: ["2000", "RF-"],
   Amazon: ["112-", "RF-"],
 };
 const code = (r: () => number, len = 4) => Array.from({ length: len }, () => "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(r() * 54)]).join("");

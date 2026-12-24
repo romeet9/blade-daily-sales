@@ -50,9 +50,9 @@ export function ordersFor(dayId: string, g: JGroup): Order[] {
     let id: string;
     if (g.processor === "Amazon") id = `11${1 + Math.floor(r() * 4)}-${String(Math.floor(r() * 1e7)).padStart(7, "0")}-${String(Math.floor(r() * 1e7)).padStart(7, "0")}`;
     else if (g.processor === "Stripe") id = `ch_3Q${Array.from({ length: 8 }, () => ALNUM[Math.floor(r() * ALNUM.length)].toLowerCase()).join("")}`;
-    else if (g.processor === "PayPal") id = Array.from({ length: 17 }, () => ALNUM[Math.floor(r() * ALNUM.length)]).join("");
+    else if (g.processor === "Walmart") id = `2000${String(Math.floor(r() * 1e11)).padStart(11, "0")}`;
     else id = `#${base + i}`;
-    const customer = g.processor === "Amazon" ? "Amazon customer" : `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`;
+    const customer = g.processor === "Amazon" || g.processor === "Walmart" ? `${g.processor} customer` : `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`;
     const t = times[i];
     const tx = tax ? tax[i] : null;
     out.push({

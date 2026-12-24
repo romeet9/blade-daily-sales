@@ -37,7 +37,7 @@ const TIPS: Record<string, { title: string; intro: string; rows: TipRow[] }> = {
     title: "Settles to",
     intro: "The clearing account the day's sales are booked to until the processor pays them out.",
     rows: [
-      { term: "1205", text: "Shopify clearing. 1206 Amazon, 1207 PayPal, 1208 Stripe." },
+      { term: "1205", text: "Shopify clearing. 1206 Amazon, 1207 Walmart, 1208 Stripe." },
       { term: "Why clearing", text: "The money is owed by the processor, not in your bank yet. Clearing holds it until the payout journal moves it to the bank." },
     ],
   },
@@ -46,7 +46,7 @@ const TIPS: Record<string, { title: string; intro: string; rows: TipRow[] }> = {
     intro: "Which payout carries the day's sales to your bank, and where it is now.",
     rows: [
       { term: "Due Dec 10", text: "The payout is scheduled but hasn't arrived." },
-      { term: "In PayPal balance", text: "PayPal is holding the money until someone withdraws it." },
+      { term: "In Walmart balance", text: "Walmart is holding the money until its next payout." },
       { term: "Next settlement · Dec 16", text: "Amazon pays in 14-day settlements. These sales go in the next one." },
       { term: "SP-778 not posted", text: "The payout arrived, but its journal isn't posted, so the day can't be matched yet." },
       { term: "SP-776 · in bank Dec 3", text: "Paid out and in the bank." },

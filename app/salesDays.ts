@@ -3,9 +3,9 @@ import { useSyncExternalStore } from "react";
 /* Daily sales, one row per day and channel (Figma · Daily sales).
    Every figure on the list, the day page and the journal comes from here, so they always add up to each other. */
 
-export type Channel = "Shopify Payments" | "PayPal" | "Amazon" | "Stripe";
-export const CHANNELS: Channel[] = ["Shopify Payments", "Amazon", "Stripe", "PayPal"]; // tab order
-const CODE: Record<string, Channel> = { SP: "Shopify Payments", PP: "PayPal", AZ: "Amazon", ST: "Stripe" };
+export type Channel = "Shopify Payments" | "Walmart" | "Amazon" | "Stripe";
+export const CHANNELS: Channel[] = ["Shopify Payments", "Amazon", "Stripe", "Walmart"]; // tab order
+const CODE: Record<string, Channel> = { SP: "Shopify Payments", WM: "Walmart", AZ: "Amazon", ST: "Stripe" };
 const codeOf = (c: Channel) => Object.keys(CODE).find((k) => CODE[k] === c)!;
 export const short = (c: Channel) => c.replace(" Payments", "");
 
@@ -40,15 +40,15 @@ export const int = (v: number) => v.toLocaleString("en-US");
 
 /* ---------- the days ---------- */
 
-const FEE: Record<Channel, number> = { "Shopify Payments": 0.0312, PayPal: 0.0299, Amazon: 0.0195, Stripe: 0.029 };
+const FEE: Record<Channel, number> = { "Shopify Payments": 0.0312, Walmart: 0.0299, Amazon: 0.0195, Stripe: 0.029 };
 
 type Extra = { fees?: number; other?: number; platform?: number };
 type Row = [code: string, orders: number | null, sales: number, discounts: number, shipping: number, tax: number, refunds: number, base: Status, je: string | null, payout: Payout | null, extra?: Extra];
 const inn = (ref: string, date: string, net?: number, open?: number): Payout => ({ ref, date, arrived: true, net, open });
 const due = (ref: string, date: string): Payout => ({ ref, date, arrived: false });
 const amz = due("AMZ-0413", "16/12/2026");
-const pp = due("PP-T-9928", "11/12/2026");
-const pp1 = inn("PP-T-9921", "05/12/2026", 11873.02);
+const wm = due("WMT-9928", "11/12/2026");
+const wm1 = inn("WMT-9921", "05/12/2026", 11873.02);
 
 function day(iso: string, rows: Row[]): SalesDay[] {
   const [y, m, d] = iso.split("-");
@@ -65,49 +65,49 @@ function day(iso: string, rows: Row[]): SalesDay[] {
 export const salesDays: SalesDay[] = [
   ...day("2026-12-08", [
     ["SP", 201, 0, 0, 0, 0, 0, "notbuilt", null, due("SP-785", "10/12/2026")],
-    ["PP", 70, 0, 0, 0, 0, 0, "notbuilt", null, pp],
+    ["WM", 70, 0, 0, 0, 0, 0, "notbuilt", null, wm],
     ["AZ", null, 0, 0, 0, 0, 0, "waiting", null, amz],
     ["ST", 61, 0, 0, 0, 0, 0, "notbuilt", null, due("ST-5527", "10/12/2026")],
   ]),
   ...day("2026-12-07", [
     ["SP", 216, 18234.12, -1032.12, 370, 1000.4, -382, "ready", "JE-2252", inn("SP-784", "09/12/2026"), { fees: -567.54 }],
-    ["PP", 34, 4231.56, -162.75, 90, 248.44, -88.81, "ready", "JE-2253", pp, { fees: -129.12 }],
+    ["WM", 34, 4231.56, -162.75, 90, 248.44, -88.81, "ready", "JE-2253", wm, { fees: -129.12 }],
     ["AZ", 36, 4525.34, -131.81, 190, 0, -92.37, "ready", "JE-2254", amz, { fees: -87.69 }],
     ["ST", 58, 5057.68, -240.84, 235, 270, -107.24, "ready", "JE-2255", inn("ST-5526", "09/12/2026"), { fees: -151.2 }],
   ]),
   ...day("2026-12-06", [
     ["SP", 304, 17929.19, -1014.86, 358, 983.41, -375.49, "bank", "JE-2248", inn("SP-783", "08/12/2026"), { fees: -557.86 }],
-    ["PP", 109, 5967.82, -229.53, 121, 333.78, -124.3, "posted", "JE-2224", pp],
+    ["WM", 109, 5967.82, -229.53, 121, 333.78, -124.3, "posted", "JE-2224", wm],
     ["AZ", 76, 4013.18, -116.89, 78, 0, -80.06, "posted", "JE-2225", amz],
     ["ST", 72, 6358.29, -302.78, 128, 352.06, -134.42, "bank", "JE-2226", inn("ST-5525", "08/12/2026"), { fees: -185.89 }],
   ]),
   ...day("2026-12-05", [
     ["SP", 320, 15222.09, -861.63, 304, 834.93, -318.79, "bank", "JE-2246", inn("SP-782", "07/12/2026"), { fees: -473.63 }],
-    ["PP", 114, 6292.23, -242.01, 128, 351.95, -131.15, "posted", "JE-2221", pp],
+    ["WM", 114, 6292.23, -242.01, 128, 351.95, -131.15, "posted", "JE-2221", wm],
     ["AZ", 100, 5244.41, -152.75, 102, 0, -104.62, "posted", "JE-2222", amz],
     ["ST", 65, 5840.49, -278.12, 118, 323.42, -123.49, "bank", "JE-2223", inn("ST-5524", "07/12/2026"), { fees: -170.53 }],
   ]),
   ...day("2026-12-04", [
     ["SP", 253, 16887.06, -955.87, 337, 926.67, -346.38, "bank", "JE-2244", inn("SP-781", "06/12/2026")],
-    ["PP", 90, 4964.76, -190.95, 101, 277.76, -102.4, "posted", "JE-2218", pp],
+    ["WM", 90, 4964.76, -190.95, 101, 277.76, -102.4, "posted", "JE-2218", wm],
     ["AZ", 85, 4449.74, -129.6, 86, 0, -88.76, "posted", "JE-2219", amz],
     ["ST", 61, 5341.42, -254.35, 108, 295.79, -112.94, "bank", "JE-2220", inn("ST-5521", "06/12/2026"), { fees: -155.96 }],
   ]),
   ...day("2026-12-03", [
     ["SP", 184, 14739.94, -834.34, 294, 808.84, -302.34, "bank", "JE-2242", inn("SP-780", "05/12/2026")],
-    ["PP", 66, 3657.77, -140.68, 74, 202.22, -116.63, "bank", "JE-2215", pp1],
+    ["WM", 66, 3657.77, -140.68, 74, 202.22, -116.63, "bank", "JE-2215", wm1],
     ["AZ", 61, 3205.36, -93.36, 62, 0, -63.94, "posted", "JE-2216", amz],
     ["ST", 49, 4078.04, -194.19, 82, 225.8, -86.21, "bank", "JE-2217", inn("ST-5519", "05/12/2026"), { fees: -119.06 }],
   ]),
   ...day("2026-12-02", [
     ["SP", 202, 19030.47, -1077.2, 377, 1035.65, -535.92, "posted", "JE-2240", inn("SP-778", "04/12/2026", undefined, 1), { fees: -546.51, other: -110 }],
-    ["PP", 78, 4273.22, -164.35, 87, 239.73, -76.96, "bank", "JE-2212", pp1],
+    ["WM", 78, 4273.22, -164.35, 87, 239.73, -76.96, "bank", "JE-2212", wm1],
     ["AZ", 71, 3722.45, -108.42, 72, 0, -74.25, "posted", "JE-2213", amz],
     ["ST", 55, 4929.09, -234.72, 99, 272.91, -104.2, "bank", "JE-2214", inn("ST-5516", "04/12/2026"), { fees: -143.9 }],
   ]),
   ...day("2026-12-01", [
     ["SP", 204, 21051.17, -1191.58, 420, 1154.71, -439.55, "bank", "JE-2238", inn("SP-776", "03/12/2026"), { fees: -655.04 }],
-    ["PP", 73, 3961.06, -152.35, 81, 222.88, -60.25, "bank", "JE-2209", pp1],
+    ["WM", 73, 3961.06, -152.35, 81, 222.88, -60.25, "bank", "JE-2209", wm1],
     ["AZ", 66, 3442.17, -100.26, 67, 0, -68.67, "posted", "JE-2210", inn("AMZ-0412", "03/12/2026", 29410.18, 3)],
     ["ST", 52, 4657.05, -221.76, 94, 257.88, -98.46, "bank", "JE-2211", inn("ST-5512", "03/12/2026"), { fees: -135.98 }],
   ]),
@@ -124,6 +124,8 @@ export const dayById = (id: string) => {
   const old = id.match(/^dec-(\d+)$/);
   return salesDays.find((d) => d.id === (old ? `2026-12-${old[1].padStart(2, "0")}-SP` : id));
 };
+/** One channel's day by its date (2026-12-07). */
+export const dayFor = (date: string, channel: Channel) => salesDays.find((d) => d.id === `${date}-${codeOf(channel)}`);
 export const dayIdFor = (old: string, channel?: string) =>
   salesDays.find((d) => d.id === old.replace(/^dec-(\d+)$/, (_, n: string) => `2026-12-${n.padStart(2, "0")}-${codeOf((channel ?? "Shopify Payments") as Channel)}`))?.id ?? old;
 
@@ -193,7 +195,14 @@ function split(total: number, w: number[]) {
 }
 const WHY = ["Wrong size", "Returned item", "Damaged in transit", "Changed mind", "Arrived late", "Duplicate order"];
 const CARDS = [V + "4242", V + "1881", V + "0093", M + "4417", M + "8810", A + "1005", A + "3002", P, G];
-const FIRST_ORDER: Record<string, number> = { "01": 50200, "02": 50600, "03": 52900, "04": 53200, "05": 53600, "06": 54100, "07": 54800 };
+const FIRST_ORDER: Record<string, number> = { "01": 50240, "02": 50600, "03": 52900, "04": 53200, "05": 53600, "06": 54100, "07": 54800, "08": 55200 };
+/** The first Shopify order number of a day. Before December, 230 numbers are kept for each day. */
+const firstOrder = (id: string) => {
+  const mon = id.slice(5, 7), n = Number(id.slice(8, 10));
+  return mon === "12" ? FIRST_ORDER[id.slice(8, 10)] ?? 50000 : 50033 - 230 * (mon === "11" ? 30 - n : 61 - n);
+};
+/* Orders that a payout left out: the difference on Matching names the order and its amount, so the day has to have it. */
+const LEFT_OUT: Record<string, [id: string, amount: number]> = { "2026-12-01-SP": ["#50417", 64], "2026-11-30-Shopify Payments-match": ["#50188", 120] };
 
 const txCache = new Map<string, Tx[]>();
 /** A day's orders, then its refunds. */
@@ -205,8 +214,8 @@ export function transactions(d: SalesDay): Tx[] {
   const word = (n: number, set = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789") => Array.from({ length: n }, () => pick([...set])).join("");
   const drawn = DRAWN[d.id] ?? { orders: [], refunds: [] };
   const left = (total: number, xs: number[]) => r2(total - xs.reduce((s, x) => s + x, 0));
-  const first = FIRST_ORDER[d.id.slice(8, 10)] ?? 50000;
-  const newId = (i: number) => d.channel === "Shopify Payments" ? `#${first + i}` : d.channel === "Stripe" ? `ch_${word(6)}` : d.channel === "Amazon" ? `11${1 + Math.floor(r() * 4)}-${word(7, "0123456789")}` : word(10);
+  const first = firstOrder(d.id);
+  const newId = (i: number) => d.channel === "Shopify Payments" ? `#${first + i}` : d.channel === "Stripe" ? `ch_${word(6)}` : d.channel === "Amazon" ? `11${1 + Math.floor(r() * 4)}-${word(7, "0123456789")}` : d.channel === "Walmart" ? `2000${word(6, "0123456789")}` : word(10);
 
   const n = d.orders! - drawn.orders.length;
   const wSales = Array.from({ length: n }, () => 0.35 + r() * 1.4);
@@ -219,10 +228,20 @@ export function transactions(d: SalesDay): Tx[] {
   const byShip = wSales.map((_, i) => [r(), i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const ship = split(shipLeft, wSales.map((_, i) => (byShip.indexOf(i) < nShip ? 1 : 0)));
   const tax = split(left(d.tax, drawn.orders.map((o) => o[5])), sales.map((s, i) => Math.max(0.01, s + disc[i] + ship[i])));
-  const paid = () => (d.channel === "Amazon" ? "Paid on Amazon" : `Paid with ${d.channel === "PayPal" ? "PayPal" : pick(d.channel === "Shopify Payments" ? [...CARDS, S] : CARDS)}`);
+  const paid = () => (d.channel === "Amazon" || d.channel === "Walmart" ? `Paid on ${d.channel}` : `Paid with ${pick(d.channel === "Shopify Payments" ? [...CARDS, S] : CARDS)}`);
   const order = (id: string, what: string, s: number, di: number, sh: number, t: number): Tx => ({ id, kind: "Order", what, sales: s, discount: di, shipping: sh, tax: t, amount: r2(s + di + sh + t) });
   const skip = drawn.orders.length ? Number(drawn.orders[drawn.orders.length - 1][0].replace(/\D/g, "")) + 1 - first : 0;
   const orders = [...drawn.orders.map((o) => order(o[0], `Paid with ${o[1]}`, o[2], o[3], o[4], o[5])), ...sales.map((s, i) => order(newId(skip + i), paid(), s, disc[i], ship[i], tax[i]))];
+
+  const [outId, outAmount] = LEFT_OUT[d.id] ?? [];
+  const x = orders.findIndex((o) => o.id === outId);
+  if (x >= 0) {
+    // Give the order its amount and move what is left to the day's largest order, so every column still adds up.
+    const was = orders[x], tx = r2(outAmount! * 0.054), now = order(was.id, was.what, r2(outAmount! - tx), 0, 0, tx);
+    const y = orders.reduce((b, o, i) => (i !== x && o.sales > (orders[b]?.sales ?? 0) && b !== x ? i : b), x === 0 ? 1 : 0), big = orders[y];
+    orders[y] = order(big.id, big.what, r2(big.sales + was.sales - now.sales), r2(big.discount + was.discount), r2(big.shipping + was.shipping), r2(big.tax + was.tax - now.tax));
+    orders[x] = now;
+  }
 
   const refLeft = left(d.refunds, drawn.refunds.map((x) => x[2]));
   const nRef = refLeft === 0 ? 0 : drawn.refundCount ? drawn.refundCount - drawn.refunds.length : Math.max(1, Math.round(-refLeft / 48));
@@ -236,7 +255,7 @@ export function transactions(d: SalesDay): Tx[] {
 /* ---------- the journal ---------- */
 
 export type JLine = { n: number; account: string; what: string; records: string; debit: number | null; credit: number | null };
-const CLEARING: Record<Channel, string> = { "Shopify Payments": "1205 · Shopify clearing", Amazon: "1206 · Amazon clearing", PayPal: "1207 · PayPal clearing", Stripe: "1208 · Stripe clearing" };
+const CLEARING: Record<Channel, string> = { "Shopify Payments": "1205 · Shopify clearing", Amazon: "1206 · Amazon clearing", Walmart: "1207 · Walmart clearing", Stripe: "1208 · Stripe clearing" };
 export const plural = (n: number, one: string, many = `${one}s`) => `${int(n)} ${n === 1 ? one : many}`;
 
 export function journalLines(d: SalesDay): { lines: JLine[]; total: number } {

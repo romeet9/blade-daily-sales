@@ -6,7 +6,7 @@ Blade uses two tiers, like Razorpay Blade. The Paper file is the source of truth
 Raw values with no meaning.
 - Neutral: `--neutral-gray-0` (white) … `--neutral-gray-950` (#0e0e0e), 25 steps.
 - Chromatic: `--chromatic-{lime,emerald,amber,orange,crimson,indigo,teal,peach}-{50…950}`.
-- Brand: `--brand-shopify`, `--brand-paypal`, `--brand-amazon`, `--brand-stripe` (logos only).
+- Brand: `--brand-shopify`, `--brand-walmart`, `--brand-amazon`, `--brand-stripe` (logos only).
 - Spacing: `--spacing-0…11` = 0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56px.
 - Radius: `--border-radius-{2xsmall 2, xsmall 4, xsmall-plus 6, small 8, small-plus 10, medium 12, max}`.
 - Type: `--font-sans` (Inter), `--font-mono` (Geist Mono), `--text-{2xs 11, xs 12, sm 13, md 14, xl 24}`, weights 400/500/600.

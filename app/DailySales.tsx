@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { Topbar } from "./chrome";
-import { PLogo } from "./logos";
+import { PLogo, Proc } from "./logos";
 import { AskDialog, Num, StatusIcon, type Ask } from "./salesParts";
 import { CHANNELS, checkOf, downloadCsv, hasFigures, int, lookOf, nameOf, needsLook, plural, pullAgain, salesDays, statusOf, useSales, type Channel, type SalesDay, type Status } from "./salesDays";
 
@@ -109,7 +109,7 @@ export function DailySales({ active, sidebarHidden, toggleSidebar, onOpenJournal
         <div className="vtabs" role="tablist" aria-label="Channel">
           {[null, ...CHANNELS].map((c) => (
             <button key={c ?? "all"} role="tab" aria-selected={channel === c} className={`vtab${channel === c ? " on" : ""}`} onClick={() => setChannel(c)}>
-              {(c === "Stripe" || c === "PayPal") && <span className="vtab-logo">{PLogo[c]}</span>}{c ?? "All"}
+              {c && <span className="vtab-logo">{PLogo[c]}</span>}{c ?? "All"}
             </button>
           ))}
         </div>
@@ -133,7 +133,7 @@ export function DailySales({ active, sidebarHidden, toggleSidebar, onOpenJournal
                 <div key={d.id} className={`ds-row list opens${needsLook(st) ? " look" : ""}`} role="link" tabIndex={0} data-route={`journal:${d.id}`} data-route-label={nameOf(d)}
                   onClick={(e) => onOpenJournal(d.id, e.metaKey || e.ctrlKey)} onKeyDown={(e) => { if (e.key === "Enter") onOpenJournal(d.id, e.metaKey || e.ctrlKey); }}>
                   <div className="ds-td">{d.date}</div>
-                  <div className="ds-td">{d.channel}</div>
+                  <div className="ds-td"><Proc name={d.channel} /></div>
                   {d.orders ? <div className="ds-td r num">{int(d.orders)}</div> : <Num v={null} />}
                   <Num v={d.sales} /><Num v={d.discounts} /><Num v={d.shipping} /><Num v={d.tax} /><Num v={d.refunds} /><Num v={d.net} strong />
                   <div className="ds-td muted">{checkOf(d)}</div>

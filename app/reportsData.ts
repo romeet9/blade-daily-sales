@@ -56,17 +56,17 @@ const pctChange = (a: number, b: number) => (b - a) / Math.abs(a);
 
 const rev = {
   shopifyPay: [231_500, 248_300, 271_900, 301_900],
-  paypal: [57_900, 60_600, 66_400, 72_480],
+  walmart: [57_900, 60_600, 66_400, 72_480],
   stripe: [27_100, 29_500, 33_600, 38_000],
   amazon: [133_800, 140_100, 152_300, 168_940],
   wholesale: [47_900, 44_500, 51_800, 46_200],
 };
-const refunds = { shopifyPay: [10_900, 11_400, 12_700, 14_620], paypal: [3_400, 3_600, 3_900, 4_210], stripe: [1_200, 1_300, 1_450, 1_710], amazon: [8_100, 8_600, 9_600, 11_300] };
-const fees = { shopifyPay: [7_750, 8_300, 9_050, 9_860], paypal: [4_300, 4_500, 4_950, 5_420], stripe: [2_050, 2_200, 2_400, 2_650], amazon: [18_300, 19_400, 21_900, 25_340] };
-const orders = { shopifyPay: [4_980, 5_310, 5_780, 6_412], paypal: [1_140, 1_190, 1_270, 1_388], stripe: [545, 580, 650, 742], amazon: [3_090, 3_240, 3_510, 3_905] };
+const refunds = { shopifyPay: [10_900, 11_400, 12_700, 14_620], walmart: [3_400, 3_600, 3_900, 4_210], stripe: [1_200, 1_300, 1_450, 1_710], amazon: [8_100, 8_600, 9_600, 11_300] };
+const fees = { shopifyPay: [7_750, 8_300, 9_050, 9_860], walmart: [4_300, 4_500, 4_950, 5_420], stripe: [2_050, 2_200, 2_400, 2_650], amazon: [18_300, 19_400, 21_900, 25_340] };
+const orders = { shopifyPay: [4_980, 5_310, 5_780, 6_412], walmart: [1_140, 1_190, 1_270, 1_388], stripe: [545, 580, 650, 742], amazon: [3_090, 3_240, 3_510, 3_905] };
 
-const storeRev = by([rev.shopifyPay, rev.paypal, rev.stripe]);
-const grossSales = by([storeRev, rev.amazon, rev.wholesale]);
+const storeRev = by([rev.shopifyPay, rev.stripe]); // Amazon and Walmart are marketplaces, beside the store
+const grossSales = by([storeRev, rev.amazon, rev.walmart, rev.wholesale]);
 const refundTotal = by(Object.values(refunds));
 const netRevenue = grossSales.map((g, i) => g - refundTotal[i]);
 const cogs = [216_400, 226_700, 249_500, 268_060];
@@ -74,7 +74,7 @@ const grossProfit = netRevenue.map((n, i) => n - cogs[i]);
 const opex = {
   marketing: [71_800, 76_300, 84_200, 96_410],
   fulfillment: [46_300, 48_900, 53_100, 58_220],
-  processing: by([fees.shopifyPay, fees.paypal, fees.stripe]),
+  processing: by([fees.shopifyPay, fees.walmart, fees.stripe]),
   amazonFees: fees.amazon,
   payroll: [70_000, 70_000, 72_500, 72_500],
   software: [8_700, 8_700, 8_960, 8_960],
@@ -154,11 +154,11 @@ const window3 = (m: number) => [m - 2, m - 1, m].filter((i) => i >= 0);
 
 /* ---------- Templates ---------- */
 
-export const CHANNELS = ["Shopify Payments", "Amazon", "PayPal", "Stripe"];
+export const CHANNELS = ["Shopify Payments", "Amazon", "Walmart", "Stripe"];
 const CH = [
   { name: "Shopify Payments", k: "shopifyPay" as const },
   { name: "Amazon", k: "amazon" as const },
-  { name: "PayPal", k: "paypal" as const },
+  { name: "Walmart", k: "walmart" as const },
   { name: "Stripe", k: "stripe" as const },
 ];
 type ChKey = (typeof CH)[number]["k"];
@@ -168,7 +168,7 @@ const base = { kind: "template" as const, owner: "Ronin", updated: "Today, 08:02
 const pnl: Report = {
   ...base, id: "pnl", title: "Profit & loss", group: "Financial statements",
   description: "Revenue, costs and profit for the month, against the month before.",
-  basis: "Accrual · USD", tie: "Ties to the NetSuite trial balance", sources: ["NetSuite general ledger", "Shopify, Amazon, PayPal and Stripe settlements"],
+  basis: "Accrual · USD", tie: "Ties to the NetSuite trial balance", sources: ["NetSuite general ledger", "Shopify, Amazon, Walmart and Stripe settlements"],
   periodLabel: (m) => LONG[m],
   build: (m) => [
     { type: "summary", points: [
@@ -187,10 +187,10 @@ const pnl: Report = {
       { label: "Revenue", values: mom(grossSales, m), totalLabel: "Gross sales", children: [
         { label: "Online store", values: mom(storeRev, m), children: [
           { label: "Shopify Payments", values: mom(rev.shopifyPay, m), hint: "4010 · 1205" },
-          { label: "PayPal", values: mom(rev.paypal, m), hint: "4010 · 1207" },
           { label: "Stripe", values: mom(rev.stripe, m), hint: "4010 · 1208" },
         ] },
         { label: "Amazon", values: mom(rev.amazon, m), hint: "4020 · 1206" },
+        { label: "Walmart", values: mom(rev.walmart, m), hint: "4020 · 1207" },
         { label: "Wholesale", values: mom(rev.wholesale, m), hint: "4030" },
       ] },
       { label: "Returns & refunds", values: mom(neg(refundTotal), m), hint: "4090" },
@@ -253,7 +253,7 @@ const balanceSheet: Report = {
               { label: "Operating account", values: two(a.cash.operating, b.cash.operating), hint: "1010" },
               { label: "Shopify Payments clearing", values: k("c1205"), hint: "1205" },
               { label: "Amazon clearing", values: k("c1206"), hint: "1206" },
-              { label: "PayPal clearing", values: k("c1207"), hint: "1207" },
+              { label: "Walmart clearing", values: k("c1207"), hint: "1207" },
               { label: "Stripe clearing", values: k("c1208"), hint: "1208" },
             ] },
             { label: "Accounts receivable", values: k("ar"), hint: "1100" },
@@ -356,7 +356,7 @@ const cashFlow: Report = {
 const salesByChannel: Report = {
   ...base, id: "sales-channel", title: "Sales by channel", group: "Sales",
   description: "Orders, refunds, fees and what each channel actually paid out.",
-  basis: "Settlement basis · USD", tie: "Ties to the daily sales journals", sources: ["Shopify, Amazon, PayPal and Stripe settlements", "Daily sales journals"],
+  basis: "Settlement basis · USD", tie: "Ties to the daily sales journals", sources: ["Shopify, Amazon, Walmart and Stripe settlements", "Daily sales journals"],
   periodLabel: (m) => LONG[m],
   build: (m) => {
     const rows: Row[] = CH.map((c) => {
@@ -385,7 +385,7 @@ const salesByChannel: Report = {
 const AGING: [string, number[]][] = [
   ["Shopify Payments", [24_180, 11_640, 2_590, 0, 0]],
   ["Amazon", [31_400, 0, 14_880, 5_900, 0]],
-  ["PayPal", [8_210, 4_100, 1_920, 0, 0]],
+  ["Walmart", [8_210, 4_100, 1_920, 0, 0]],
   ["Stripe", [6_980, 2_890, 0, 0, 0]],
 ];
 const AGING_SCALE = [0.74, 0.79, 0.86, 1];
@@ -497,7 +497,7 @@ export function buildCustom(prompt: string, id: string): Report {
         const now = only ? rate(only.k, m) : 0, before = only && m > 0 ? rate(only.k, m - 1) : null;
         const trend = before == null ? "" : `, ${Math.abs(now - before) < 0.0005 ? "about the same as" : now > before ? "up from" : "down from"} ${pctTxt(before, false)} the month before`;
         return [
-          { type: "summary", points: [only ? `${only.name} fees were ${pctTxt(now, false)} of gross sales in ${LONG[m]}${trend}.` : `Amazon's fee rate (${pctTxt(rate("amazon", m), false)}) is about five times the store processors' (${pctTxt((fees.shopifyPay[m] + fees.paypal[m] + fees.stripe[m]) / storeRev[m], false)}).`] },
+          { type: "summary", points: [only ? `${only.name} fees were ${pctTxt(now, false)} of gross sales in ${LONG[m]}${trend}.` : `Amazon's fee rate (${pctTxt(rate("amazon", m), false)}) is about five times the store processors' (${pctTxt((fees.shopifyPay[m] + fees.walmart[m] + fees.stripe[m]) / storeRev[m], false)}).`] },
           chart(m, "Fees by month", (k, i) => fees[k][i]),
           table(m, "Fee rate", "pct", across(m, rate)),
           table(m, "Fees", "money", across(m, (k, i) => -fees[k][i])),
@@ -682,7 +682,7 @@ const TABS: Record<string, (main: TableBlock) => TableBlock[]> = {
     ...sectionTab(t, "Investing", "Investing activities"),
     ...sectionTab(t, "Financing", "Financing activities"),
   ],
-  "sales-channel": (t) => [pickRows(t, "Online store", ["Shopify Payments", "PayPal", "Stripe"]), pickRows(t, "Amazon", ["Amazon"])],
+  "sales-channel": (t) => [pickRows(t, "Online store", ["Shopify Payments", "Stripe"]), pickRows(t, "Amazon", ["Amazon"]), pickRows(t, "Walmart", ["Walmart"])],
   "payout-aging": (t) => {
     const due = pickColumns(t, "Due", [0, 1]), over = pickColumns(t, "Overdue", [2, 3, 4]);
     // The Total column of the full table covers every age, so each cut gets its own.

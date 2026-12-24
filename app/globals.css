@@ -1630,7 +1630,7 @@ button.bc-cell:active { --card: #f6f6f7; box-shadow: var(--shadow-control); }
 /* Sources stack sideways: each a white circle with a thin edge, overlapping the one before; a ring in the page colour keeps them apart. */
 .bc-srcs { display: flex; align-items: center; } .bc-srcs > span { flex-shrink: 0; width: var(--mark); height: var(--mark); display: grid; place-items: center; border-radius: 50%; background: #fff; border: 1px solid #e2e2e6; box-shadow: 0 0 0 1.5px var(--card, #fff); color: #55555d; }
 .bc-srcs > span + span { margin-left: var(--lap); }
-.bc-srcs :is(svg, img) { width: 62%; height: 62%; } .bc-srcs :is([data-src="Stripe"], [data-src="PayPal"]) svg { width: 54%; height: 54%; } .bc-srcs [data-src="Amazon"] svg { translate: 0 1px; }
+.bc-srcs :is(svg, img) { width: 62%; height: 62%; } .bc-srcs :is([data-src="Stripe"], [data-src="Walmart"]) svg { width: 54%; height: 54%; } .bc-srcs [data-src="Amazon"] svg { translate: 0 1px; }
 .bc-srcs > .more { width: auto; min-width: var(--mark); padding-inline: 4px; border-radius: 999px; font-size: 10px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; } .bc-srcs > .wide { display: none; }
 /* The source of the main issue: a red ring, drawn on top of its neighbours. */
 .bc-srcs > .cause { position: relative; z-index: 1; border-color: #dc2626; box-shadow: 0 0 0 1.5px var(--card, #fff), 0 0 0 2.5px rgba(220, 38, 38, .18); }
@@ -2690,18 +2690,13 @@ button.bv-col:hover { background: #f3f3f4; }
 .sn-l3-body::before { left: 16px; }
 .sn-nest .nav-item.sub.sn-tree { margin-left: 23px; padding-left: 5px; }
 
-/* ---------- A payout's match page (SalesMatchDetail.tsx): sales days × payouts ---------- */
+/* ---------- A payout's match page (SalesMatchDetail.tsx): its sales days beside what it paid ---------- */
 :root { --bad: #9f0712; --bad-bg: #fef2f2; --warn-bg: #fffbeb; --ok-bg: #f0fdf4; }
 .mbd-bad { color: var(--bad) !important; } .mbd-warn { color: var(--amber) !important; } .mbd-ok { color: var(--green); }
-.mbd-week { display: flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 13px; white-space: nowrap; }
-.mbd-week span { min-width: 112px; text-align: center; font-weight: 500; }
-.mbd-week .round-btn:disabled { opacity: .4; cursor: default; }
 .mbd-note { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px 0 var(--edge); border-top: 1px solid var(--struct-line); background: var(--ok-bg); color: var(--green); }
 .mbd-note.bad { background: var(--bad-bg); color: var(--bad); }
 .mbd-note .btn { margin-left: auto; }
 .mbd-note svg { flex-shrink: 0; }
-.mbd-head { font-weight: 500; white-space: nowrap; }
-.mbd-head:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
 .mbd .jd-grid .td { white-space: nowrap; min-width: 0; }
 .mbd-cell.ok { background: var(--ok-bg); }
 .mbd-cell.bad { background: var(--bad-bg); color: var(--bad); }
@@ -2709,15 +2704,27 @@ button.bv-col:hover { background: #f3f3f4; }
 .mbd-cell.wait { background: #f1f1f2; color: var(--text-2); }
 .mbd-sel, .mbd-sel:hover { background: #f0f0f1; }
 .mbd-sel .td.first { font-weight: 600; }
-/* Sales day, daily sales and result stay in view when a wide week scrolls sideways. */
-.mbd .jd-grid > .first, .mbd .jd-grid > .first + *, .mbd .jd-grid > .last { position: sticky; z-index: 2; background: var(--panel); }
+/* The date and the result stay in view when the table scrolls sideways. */
+.mbd .jd-grid > .first, .mbd .jd-grid > .last { position: sticky; z-index: 2; background: var(--panel); }
 .mbd .jd-grid > .first { left: 0; } .mbd .jd-grid > .last { right: 0; }
-.mbd .jd-grid > .first + * { left: calc(104px + var(--edge)); } .mbd.with-panel .jd-grid > .first + * { left: calc(88px + var(--edge)); }
-:is(.mbd .jd-grid.thead, .mbd .jd-row:hover, .mbd .mbd-foot.strong) > :is(.first, .first + *, .last) { background: #f3f3f4; }
-:is(.mbd .mbd-sel, .mbd .mbd-sel:hover) > :is(.first, .first + *, .last) { background: #f0f0f1; }
+.mbd .jd-grid.thead > .first, .mbd .jd-grid.thead > .last, .mbd .jd-row:hover > .first, .mbd .jd-row:hover > .last, .mbd .mbd-day > .first, .mbd .mbd-day > .last, .mbd .mbd-foot.strong > .first, .mbd .mbd-foot.strong > .last { background: #f3f3f4; }
+.mbd .mbd-sel > .first, .mbd .mbd-sel > .last, .mbd .mbd-sel:hover > .first, .mbd .mbd-sel:hover > .last { background: #f0f0f1; }
+/* Each day is a heading over its sales. The total stays in view while a long list scrolls. */
+.mbd .mbd-day { background: #f3f3f4; }
+.mbd .mbd-day .td.first { font-weight: 600; }
+.mbd-fold { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: inherit; }
+.mbd-fold .jd-caret { transform: rotate(-90deg); } .mbd-day.open .mbd-fold .jd-caret { transform: none; }
+.mbd-what { color: var(--text-2); }
+/* The text takes the room the column has, so a long one never widens the table under the pinned result. */
+.mbd-sale .mbd-what > span { flex: 1; width: 0; }
+.mbd-sale .td > span:not(.po-st) { overflow: hidden; text-overflow: ellipsis; }
+.mbd .mbd-sale .td.first { padding-left: calc(var(--edge) + 16px); }
+.mbd-sale.bad, .mbd-sale.bad:hover, .mbd .mbd-sale.bad > :is(.first, .last) { background: var(--bad-bg); }
+.mbd-sale.warn, .mbd-sale.warn:hover, .mbd .mbd-sale.warn > :is(.first, .last) { background: var(--warn-bg); }
+.mbd .mbd-foot.strong { position: sticky; bottom: 0; z-index: 3; }
 .mbd-title { display: flex; align-items: center; gap: 12px; padding-left: calc(var(--edge) - 8px); font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .mbd-pid { font-weight: 600; color: var(--text-1); }
-.mbd .th.mbd-here .mbd-head { font-weight: 600; color: var(--text-1); cursor: default; }
+.mbd .th.mbd-here { font-weight: 600; color: var(--text-1); }
 .mbd .sm-note { position: sticky; left: 0; }
 /* The panel takes its own space: the table's scroll area ends where the panel starts, so nothing is covered. */
 .content.jd.mbd.with-panel { margin-right: calc(var(--panel-w) + 16px); }
@@ -2725,7 +2732,6 @@ button.bv-col:hover { background: #f3f3f4; }
 .content.jd.mbd.with-panel .jd-grid > * { padding-right: 6px; }
 .content.jd.mbd.with-panel .jd-grid > :not(.first) { padding-left: 6px; }
 .content.jd.mbd.with-panel .sheet-head { background: var(--panel); }
-.mbd .td.mbd-other, .mbd span.mbd-other { opacity: .45; } /* other payouts of the week, for context */
 .mbd-foot .td { height: 36px; color: var(--text-2); }
 .mbd-num { font-family: var(--mono); font-size: 13px; }
 .mbd-foot.strong { background: #f3f3f4; border-bottom: 1px solid var(--struct-line); }

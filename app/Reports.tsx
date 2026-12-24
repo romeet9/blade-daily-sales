@@ -171,7 +171,7 @@ const SUGGEST: Record<string, string[]> = {
   "cash-flow": ["Make a deck"],
   "sales-channel": ["Only Amazon", "Make a deck"],
   "payout-aging": ["Only Amazon", "Make a deck"],
-  "fees-refunds": ["Only PayPal", "Make a deck"],
+  "fees-refunds": ["Only Walmart", "Make a deck"],
   "month-pack": ["Add % of net revenue", "Make a deck"],
 };
 
@@ -654,7 +654,7 @@ export function DeckView({ id, onOpen, ...common }: { id: string; onOpen: Open }
 
 /* ---------- Reports home ---------- */
 
-const EXAMPLES = ["Amazon fees as a share of sales, by month", "Refund rate by channel", "What each channel keeps after fees", "Only PayPal sales by month"];
+const EXAMPLES = ["Amazon fees as a share of sales, by month", "Refund rate by channel", "What each channel keeps after fees", "Only Walmart sales by month"];
 const GROUP_ICON: Record<string, React.ReactNode> = { "Financial statements": Icon.statement, Sales: Icon.chart, Packs: Icon.post, Custom: Icon.sparkle };
 
 /* ---------- AI dashboard · Ask Ronin ----------
@@ -714,7 +714,6 @@ export function AskRonin({ onOpen, ...common }: { onOpen: Open } & Common) {
 export function ReportsHome({ onOpen, ...common }: { onOpen: Open } & Common) {
   const { reports, decks } = useStore();
   const templates = reports.filter((r) => r.kind === "template");
-  const recent = [...reports].sort((a, b) => rank(b) - rank(a)).slice(0, 8);
   return (
     <main className="main">
       <Topbar {...common} crumbs={[{ icon: Icon.reports, label: "Reports", cls: "rep" }, { icon: Icon.today, label: "Overview" }]}>
@@ -722,8 +721,6 @@ export function ReportsHome({ onOpen, ...common }: { onOpen: Open } & Common) {
       </Topbar>
       <div className="rp-scroll">
         <div className="rp-home">
-          <RecentTimeline recent={recent} onOpen={onOpen} />
-
           <Templates templates={templates} onOpen={onOpen} />
 
           <OverviewDecks decks={decks.slice(0, 4)} onOpen={onOpen} />
@@ -763,63 +760,6 @@ function Templates({ templates, onOpen }: { templates: Report[]; onOpen: Open })
   );
 }
 
-/* ---------- Recent reports: a timeline ----------
-   One dot per report on a vertical line that fades out at the top and bottom; Today / This week / Earlier
-   sit on the line as small markers. Each entry: who did what, a quiet line of detail, the time on the right. */
-
-/** Which time band a report's last update falls in (today is Dec 15). */
-const bucket = (r: Report) => (/^(Just|Today)/.test(r.updated) ? "Today" : Number(r.updated.match(/Dec (\d+)/)?.[1] ?? 0) >= 9 ? "This week" : "Earlier");
-
-function RecentTimeline({ recent, onOpen }: { recent: Report[]; onOpen: Open }) {
-  // The box keeps its height as reports pile up; the bottom blurs out until you scroll to the end.
-  const [atEnd, setAtEnd] = useState(false);
-  const onScroll = (e: React.UIEvent<HTMLDivElement>) => { const el = e.currentTarget; setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4); };
-  const newest = recent[0];
-  const what = (r: Report) =>
-    r.kind === "custom" ? (r.updated.startsWith("Just") ? "Ronin built it just now" : "Ronin built it from your request")
-    : r.owner === "Ronin" ? `Ronin rebuilt it for ${LONG_LATEST}` : `${r.owner.split(" ")[0]} edited it`;
-  const detail = (r: Report) => [r.kind === "custom" ? "Custom report" : r.group, `${tablesOf(r, LATEST).length} views`, r.tie ? "ties out" : null].filter(Boolean).join(" · ");
-  return (
-    <section className="rp-sec" aria-labelledby="rp-r-h">
-      <div className="rp-sec-h"><h2 id="rp-r-h">Recent reports</h2></div>
-      <div className="tlm-box">
-      <div className="tlm-scroll" onScroll={onScroll}>
-      <ol className="tlm">
-        {(["Today", "This week", "Earlier"] as const).map((b) => {
-          const rs = recent.filter((r) => bucket(r) === b);
-          if (!rs.length) return null;
-          return (
-            <li key={b} className="tlm-group">
-              <div className="tlm-mark"><span className="tlm-mark-dot" />{b}</div>
-              <ol>
-                {rs.map((r) => (
-                  <li key={r.id}>
-                    <button className={`tlm-item${r === newest ? " top" : ""}`} onClick={(e) => onOpen(reportRoute(r.id), e.metaKey || e.ctrlKey)} data-route={reportRoute(r.id)} data-route-label={titleOf(r)}>
-                      <span className={`tlm-dot${r.owner === "Ronin" || r.kind === "custom" ? " ronin" : ""}`} aria-hidden="true">
-                        {r.owner === "Ronin" ? Icon.blade : r.owner.split(" ").map((w) => w[0]).join("").slice(0, 2)}
-                      </span>
-                      <span className="tlm-body">
-                        <span className="tlm-title"><b>{titleOf(r)}</b><span>{what(r)}</span></span>
-                        <span className="tlm-detail">{detail(r)}</span>
-                      </span>
-                      <span className="tlm-time">{r.updated}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </li>
-          );
-        })}
-      </ol>
-      </div>
-      {/* Linear blur: stacked layers, each blurring more and masked lower, so the blur ramps up toward the edge. */}
-      <div className={`tlm-blur${atEnd ? " off" : ""}`} aria-hidden="true"><i /><i /><i /><i /></div>
-      </div>
-    </section>
-  );
-}
-const LONG_LATEST = "November";
-
 /* ---------- Decks on the overview: stacked decks (option K3), two per row ----------
    The cover slide with the next two fanned behind it, so each reads as a deck; the name and detail underneath. */
 
@@ -845,7 +785,6 @@ function OverviewDecks({ decks, onOpen }: { decks: Deck[]; onOpen: Open }) {
   );
 }
 
-const rank = (r: Report) => (r.updated.startsWith("Just") ? 3 : r.updated.startsWith("Today") ? 2 : r.kind === "custom" ? 1 : 0);
 
 /* ---------- Decks ---------- */
 

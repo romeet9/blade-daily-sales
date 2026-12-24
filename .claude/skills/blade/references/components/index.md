@@ -15,7 +15,7 @@ Code column: where the app implements it today — React export, CSS class, or i
 | Status | CbE | Icon + label indicator (ok, warn, wait, partial, ready, todo) | `.po-st`, `StatusCell` | — |
 | Checkbox | Cb1B | Unchecked / checked / indeterminate | `.lm-cb` | — |
 | Link | Cb1C | Inline / underlined link | `.jd-link`, `.jd-card-link` | — |
-| ProcessorLogo | CbD | Shopify / PayPal / Amazon / Stripe marks | `Proc`, `PLogo` (app/logos.tsx) | — |
+| ProcessorLogo | CbD | Shopify / Walmart / Amazon / Stripe marks | `Proc`, `PLogo` (app/logos.tsx) | — |
 | Avatar | Cb1F | User / Ronin / bank | `.sb-avatar`, `.act-av` | — |
 | Divider | Cb1G | Horizontal / vertical rule | — | — |
 | Spinner | Cb1L | Dot loader | — | — |

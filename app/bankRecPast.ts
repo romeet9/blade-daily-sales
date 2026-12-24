@@ -15,7 +15,7 @@ const stripeDays = days(OCT + 1, 0).filter((d) => !sunday(d)); // ST-5509, on De
 export const PAST_PAYOUTS: LatePayout[] = [
   ...days(OCT + 1, NOV + 16).map((day) => ({ id: `SP-${day + 772}`, day, processor: "Shopify Payments" as const, net: spread(day + 100, 13800, 22400), posted: true })),
   ...stripeDays.map((day, i) => ({ id: `ST-${5509 - stripeDays.length + i}`, day, processor: "Stripe" as const, net: spread(day * 3 + 400, 3600, 6400), posted: true })),
-  ...[7, 14, 21, 28].map((d, i) => ({ id: `PP-T-${9885 + i * 4}`, day: OCT + d, processor: "PayPal" as const, net: spread(d + 900, 18900, 23600), posted: true })),
+  ...[7, 14, 21, 28].map((d, i) => ({ id: `WMT-${9885 + i * 4}`, day: OCT + d, processor: "Walmart" as const, net: spread(d + 900, 18900, 23600), posted: true })),
   { id: "AMZ-0408", day: OCT + 8, processor: "Amazon", net: 25960.74, posted: true },
   { id: "AMZ-0409", day: OCT + 22, processor: "Amazon", net: 27118.35, posted: true },
   { id: "AMZ-0410", day: NOV + 5, processor: "Amazon", net: 26804.92, posted: true },

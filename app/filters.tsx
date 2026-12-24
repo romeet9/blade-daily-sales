@@ -52,7 +52,7 @@ export const FIELDS: Field[] = [
     icon: <svg {...svg}><rect x="2" y="3.5" width="10" height="7" rx="1.5" /><path d="M2 6h10" /></svg>,
     options: [
       { key: "Shopify Payments", label: "Shopify Payments", icon: PLogo["Shopify Payments"] },
-      { key: "PayPal", label: "PayPal", icon: PLogo.PayPal },
+      { key: "Walmart", label: "Walmart", icon: PLogo.Walmart },
       { key: "Amazon", label: "Amazon", icon: PLogo.Amazon },
       { key: "Stripe", label: "Stripe", icon: PLogo.Stripe },
     ],
@@ -64,7 +64,7 @@ export const FIELDS: Field[] = [
     options: [
       { key: "1205", label: "1205 · Shopify clearing" },
       { key: "1206", label: "1206 · Amazon clearing" },
-      { key: "1207", label: "1207 · PayPal clearing" },
+      { key: "1207", label: "1207 · Walmart clearing" },
       { key: "1208", label: "1208 · Stripe clearing" },
     ],
     testLine: (l, v) => l.account === v,
@@ -283,7 +283,7 @@ export function AddFilterMenu({ open, setOpen, anchor, scope, filters, setValues
       onPick: (e) => openSub(f.key, e),
     }));
   } else {
-    // Flattened search, as in Linear: "Channel › PayPal".
+    // Flattened search, as in Linear: "Channel › Walmart".
     const ql = q.toLowerCase();
     rows = FS.flatMap((f) =>
       f.options
